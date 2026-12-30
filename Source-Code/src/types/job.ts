@@ -90,6 +90,47 @@ export interface FilterState {
   sortBy: 'recommended' | 'newest' | 'salary-high';
 }
 
-export type ActiveTab = 'dashboard' | 'jobs' | 'saved' | 'applications' | 'companies';
+export type ActiveTab =
+  | 'dashboard'
+  | 'jobs'
+  | 'saved'
+  | 'applications'
+  | 'companies'
+  | 'profile';
 
 export type UserMode = 'candidate' | 'recruiter';
+
+export interface EducationItem {
+  id: string;
+  degree: string;
+  institution: string;
+  field: string;
+  period: string;
+  highlights?: string;
+}
+
+export interface ExperienceItem {
+  id: string;
+  role: string;
+  company: string;
+  location: string;
+  period: string;
+  current?: boolean;
+  summary: string;
+}
+
+export interface SeekerProfile {
+  photoDataUrl: string | null;
+  fullName: string;
+  headline: string;
+  location: string;
+  email: string;
+  phone: string;
+  availability: 'Open to Work' | 'Actively Interviewing' | 'Casual Exploring';
+  bio: string;
+  linkedinUrl: string;
+  portfolioUrl: string;
+  skills: string[];
+  education: EducationItem[];
+  experience: ExperienceItem[];
+}

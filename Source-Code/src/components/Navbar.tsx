@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  User,
   X,
 } from 'lucide-react';
 import type { ActiveTab, UserMode } from '../types/job';
@@ -144,6 +145,14 @@ export function Navbar({
               <span className="nav-badge tabular">{applicationsCount}</span>
             )}
           </button>
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'profile' ? 'active' : ''}`}
+            onClick={() => handleNav('profile')}
+          >
+            <User size={16} />
+            Profile
+          </button>
         </nav>
 
         <div className="nav-actions">
@@ -171,7 +180,13 @@ export function Navbar({
 
           {user ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span className="user-chip" title={user.email}>
+              <button
+                type="button"
+                className="user-chip"
+                title="View profile"
+                style={{ border: '1px solid var(--blue-100)' }}
+                onClick={() => handleNav('profile')}
+              >
                 <span className="user-avatar-sm">{initials || 'U'}</span>
                 <span>{user.name.split(' ')[0]}</span>
                 {user.verified && (
@@ -181,7 +196,7 @@ export function Navbar({
                     aria-label="Verified account"
                   />
                 )}
-              </span>
+              </button>
               <button
                 type="button"
                 className="icon-btn"
@@ -244,6 +259,13 @@ export function Navbar({
           onClick={() => handleNav('applications')}
         >
           <FileText size={16} /> Applications ({applicationsCount})
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'profile' ? 'active' : ''}`}
+          onClick={() => handleNav('profile')}
+        >
+          <User size={16} /> Profile
         </button>
         <div className="mode-switch" style={{ alignSelf: 'flex-start', marginTop: 6 }}>
           <button

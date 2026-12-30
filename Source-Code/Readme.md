@@ -59,6 +59,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Resume Upload & One-Click Apply** (`src/utils/resume.ts`, `src/components/ApplyModal.tsx`, `src/components/SeekerDashboard.tsx`) — drag-and-drop PDF/DOC/DOCX resume upload with format & 5 MB size validation, persistent default **My Resume** manager on the Job Seeker Dashboard (replace/remove anytime, linked to Profile Readiness), radio selector inside `ApplyModal` to apply with your saved resume or upload a tailored copy per role, automatic profile pre-fill, and resume metadata shown inside the Applications Tracker.
 
+## Features (Phase 13)
+
+- **Professional Job Seeker Profile** (`src/components/ProfilePage.tsx`) — sapphire cover banner with **profile photo upload** (2 MB validation, preview, remove, initials fallback), availability badge, editable personal info/bio/links, interactive **Work Experience** timeline (add/delete), **Education** timeline (add/delete), interactive **Skills** manager with quick-suggested chips, live **Profile Strength %** meter, and integrated **Resume / CV** shortcut — all persisted in `localStorage` and synced live with the Navbar & Dashboard matching.
+
 ## Getting Started
 
 ```powershell

@@ -50,6 +50,9 @@ export function Footer({
             <button type="button" onClick={() => onTabChange('applications')}>
               Applications
             </button>
+            <button type="button" onClick={() => onTabChange('profile')}>
+              My Profile
+            </button>
             <button type="button" onClick={onOpenPostJob}>
               Post a Job
             </button>

@@ -23,6 +23,7 @@ import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { OtpVerificationPage } from './components/OtpVerificationPage';
 import { PostJobModal } from './components/PostJobModal';
+import { ProfilePage } from './components/ProfilePage';
 import { RegisterPage } from './components/RegisterPage';
 import { SeekerDashboard } from './components/SeekerDashboard';
 import { SplashScreen } from './components/SplashScreen';
@@ -34,6 +35,7 @@ import type {
   FilterState,
   Job,
   JobCategory,
+  SeekerProfile,
   StoredResume,
   UserMode,
 } from './types/job';
@@ -44,6 +46,43 @@ const STORAGE_KEYS = {
   applications: 'jobora_applications_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
+  profile: 'jobora_seeker_profile_v1',
+};
+
+const DEFAULT_PROFILE: SeekerProfile = {
+  photoDataUrl: null,
+  fullName: 'Alex Morgan',
+  headline: 'Full-Stack Software Engineer · React, TypeScript & Cloud',
+  location: 'San Francisco, CA',
+  email: 'alex.morgan@jobora.example',
+  phone: '+1 (555) 234-5678',
+  availability: 'Open to Work',
+  bio: 'Detail-oriented engineer passionate about building crisp, accessible web platforms and scalable cloud APIs. Focused on delivering reliable products that elevate user trust and team velocity.',
+  linkedinUrl: '',
+  portfolioUrl: '',
+  skills: ['React', 'TypeScript', 'Node.js', 'SQL', 'Cloud Architecture'],
+  education: [
+    {
+      id: 'edu-default-1',
+      degree: 'B.Sc. in Computer Science',
+      institution: 'State University of Technology',
+      field: 'Software Engineering',
+      period: '2019 – 2023',
+      highlights: 'Graduated with Honors · Lead of Web Engineering Society',
+    },
+  ],
+  experience: [
+    {
+      id: 'exp-default-1',
+      role: 'Software Engineer',
+      company: 'Horizon Digital Labs',
+      location: 'Remote',
+      period: '2023 – Present',
+      current: true,
+      summary:
+        'Built and maintained responsive React + TypeScript dashboards serving 80k+ monthly users, improving page load speed by 38% and mentoring junior developers.',
+    },
+  ],
 };
 
 const DEFAULT_FILTERS: FilterState = {
@@ -86,6 +125,9 @@ export default function App() {
   const [savedResume, setSavedResume] = useState<StoredResume | null>(() =>
     readStorage<StoredResume | null>(STORAGE_KEYS.resume, null)
   );
+  const [seekerProfile, setSeekerProfile] = useState<SeekerProfile>(() =>
+    readStorage<SeekerProfile>(STORAGE_KEYS.profile, DEFAULT_PROFILE)
+  );
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [userMode, setUserMode] = useState<UserMode>('candidate');
@@ -113,9 +155,33 @@ export default function App() {
     setShowSplash(true);
   };
 
+  const handleUpdateProfile = (next: SeekerProfile) => {
+    setSeekerProfile(next);
+    if (user) {
+      setUser({
+        ...user,
+        name: next.fullName,
+        email: next.email,
+        phone: next.phone,
+        location: next.location,
+        headline: next.headline,
+        skills: next.skills,
+      });
+    }
+  };
+
   const handleAuthenticate = (authenticatedUser: AuthUser, mode: AuthMode) => {
     setUser(authenticatedUser);
     setUserMode(authenticatedUser.role);
+    setSeekerProfile((prev) => ({
+      ...prev,
+      fullName: authenticatedUser.name || prev.fullName,
+      email: authenticatedUser.email || prev.email,
+      phone: authenticatedUser.phone || prev.phone,
+      location: authenticatedUser.location || prev.location,
+      headline: authenticatedUser.headline || prev.headline,
+      skills: authenticatedUser.skills?.length ? authenticatedUser.skills : prev.skills,
+    }));
     setAuthModalMode(null);
     setActiveTab(authenticatedUser.role === 'candidate' ? 'dashboard' : 'jobs');
     setPage('app');
@@ -148,6 +214,15 @@ export default function App() {
   const handleOtpVerified = (verifiedUser: AuthUser, channel: 'email' | 'mobile') => {
     setUser(verifiedUser);
     setUserMode(verifiedUser.role);
+    setSeekerProfile((prev) => ({
+      ...prev,
+      fullName: verifiedUser.name || prev.fullName,
+      email: verifiedUser.email || prev.email,
+      phone: verifiedUser.phone || prev.phone,
+      location: verifiedUser.location || prev.location,
+      headline: verifiedUser.headline || prev.headline,
+      skills: verifiedUser.skills?.length ? verifiedUser.skills : prev.skills,
+    }));
     setPendingOtpUser(null);
     setActiveTab(verifiedUser.role === 'candidate' ? 'dashboard' : 'jobs');
     setPage('app');
@@ -213,6 +288,14 @@ export default function App() {
       // ignore storage errors
     }
   }, [savedResume]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(seekerProfile));
+    } catch {
+      // ignore storage errors
+    }
+  }, [seekerProfile]);
 
   useEffect(() => {
     if (!toast) return;
@@ -957,6 +1040,29 @@ export default function App() {
               companies={COMPANIES}
               onExploreJobs={() => setActiveTab('jobs')}
               onWithdraw={handleWithdrawApplication}
+            />
+          )}
+
+          {activeTab === 'profile' && (
+            <ProfilePage
+              profile={seekerProfile}
+              verified={Boolean(user?.verified)}
+              savedResume={savedResume}
+              onUpdateProfile={handleUpdateProfile}
+              onUploadResume={(resume) => {
+                setSavedResume(resume);
+                showToast(`Saved "${resume.name}" as your default resume`);
+              }}
+              onRemoveResume={() => {
+                setSavedResume(null);
+                showToast('Removed saved default resume');
+              }}
+              onOpenOtp={() => {
+                setPendingOtpUser(user);
+                setPage('otp');
+                window.scrollTo({ top: 0 });
+              }}
+              onToast={showToast}
             />
           )}
             </>
