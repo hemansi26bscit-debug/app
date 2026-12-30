@@ -35,6 +35,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **OTP Verification** (`src/components/OtpVerificationPage.tsx`) — email and mobile SMS verification flow integrated after registration and accessible from the Login Page and Footer. Includes masked destination display, 6-digit auto-advancing inputs with full paste/arrow-key support, expiry timer (`03:00`), 30-second resend cooldown, shake animation on wrong entry, retry limit protection, clearly labeled local demo OTP preview + Auto-fill helper, and verified badge on the Navbar user chip.
 
+## Features (Phase 7)
+
+- **Modern Job Seeker Dashboard** (`src/components/SeekerDashboard.tsx`) — default landing workspace for candidates with a sapphire gradient hero banner, integrated role/location search bar, trending quick pills, 4 live KPI metric cards (Recommended Matches, Saved Roles, Applications Sent, Profile Strength %), smart match-score ranking highlighting overlapping skills, recommendation filter pills (`All Matches`, `Remote Only`, `$150k+ Salary`, `Ready to Apply`), Quick Apply & Details actions, Profile Readiness checklist, Recent Applications snapshot, and Quick Actions sidebar.
+
 ## Getting Started
 
 ```powershell

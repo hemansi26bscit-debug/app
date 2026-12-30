@@ -77,6 +77,6 @@ export interface FilterState {
   sortBy: 'recommended' | 'newest' | 'salary-high';
 }
 
-export type ActiveTab = 'jobs' | 'saved' | 'applications' | 'companies';
+export type ActiveTab = 'dashboard' | 'jobs' | 'saved' | 'applications' | 'companies';
 
 export type UserMode = 'candidate' | 'recruiter';

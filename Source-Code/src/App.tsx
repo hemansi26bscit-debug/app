@@ -22,6 +22,7 @@ import { Navbar } from './components/Navbar';
 import { OtpVerificationPage } from './components/OtpVerificationPage';
 import { PostJobModal } from './components/PostJobModal';
 import { RegisterPage } from './components/RegisterPage';
+import { SeekerDashboard } from './components/SeekerDashboard';
 import { SplashScreen } from './components/SplashScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
@@ -76,7 +77,7 @@ export default function App() {
     readStorage<AuthUser | null>(STORAGE_KEYS.user, null)
   );
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('jobs');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [userMode, setUserMode] = useState<UserMode>('candidate');
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(INITIAL_JOBS[0].id);
@@ -105,6 +106,7 @@ export default function App() {
     setUser(authenticatedUser);
     setUserMode(authenticatedUser.role);
     setAuthModalMode(null);
+    setActiveTab(authenticatedUser.role === 'candidate' ? 'dashboard' : 'jobs');
     setPage('app');
     window.scrollTo({ top: 0 });
     const firstName = authenticatedUser.name.split(' ')[0];
@@ -136,6 +138,7 @@ export default function App() {
     setUser(verifiedUser);
     setUserMode(verifiedUser.role);
     setPendingOtpUser(null);
+    setActiveTab(verifiedUser.role === 'candidate' ? 'dashboard' : 'jobs');
     setPage('app');
     window.scrollTo({ top: 0 });
     const firstName = verifiedUser.name.split(' ')[0];
@@ -481,6 +484,38 @@ export default function App() {
                 <Plus size={16} /> Publish New Role
               </button>
             </div>
+          )}
+
+          {activeTab === 'dashboard' && (
+            <SeekerDashboard
+              user={user}
+              jobs={allJobs}
+              companies={COMPANIES}
+              savedIds={savedIds}
+              applications={applications}
+              onToggleSave={handleToggleSave}
+              onQuickApply={(job) => setApplyModalJob(job)}
+              onInspectJob={(jobId) => {
+                setSelectedJobId(jobId);
+                setActiveTab('jobs');
+                setMobileDetailOpen(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onSearchAllJobs={(query, location) => {
+                setFilters({ ...DEFAULT_FILTERS, search: query, location });
+                setActiveTab('jobs');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateTab={(tab) => {
+                setActiveTab(tab);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenOtp={() => {
+                setPendingOtpUser(user);
+                setPage('otp');
+                window.scrollTo({ top: 0 });
+              }}
+            />
           )}
 
           {(activeTab === 'jobs' || activeTab === 'saved') && (

@@ -35,6 +35,9 @@ export function Footer({
           </div>
 
           <div className="footer-links">
+            <button type="button" onClick={() => onTabChange('dashboard')}>
+              Dashboard
+            </button>
             <button type="button" onClick={() => onTabChange('jobs')}>
               Discover Jobs
             </button>

@@ -5,6 +5,7 @@ import {
   Briefcase,
   Building2,
   FileText,
+  LayoutDashboard,
   LogOut,
   Menu,
   Plus,
@@ -86,7 +87,7 @@ export function Navbar({
         <button
           type="button"
           className="brand"
-          onClick={() => handleNav('jobs')}
+          onClick={() => handleNav('dashboard')}
           aria-label="JOBORA home"
         >
           <BrandLogo />
@@ -99,6 +100,14 @@ export function Navbar({
         </button>
 
         <nav className="nav-links" aria-label="Primary navigation">
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => handleNav('dashboard')}
+          >
+            <LayoutDashboard size={16} />
+            Dashboard
+          </button>
           <button
             type="button"
             className={`nav-link ${activeTab === 'jobs' ? 'active' : ''}`}
@@ -201,6 +210,13 @@ export function Navbar({
       </div>
 
       <div className={`mobile-nav ${mobileMenuOpen ? 'open' : ''}`}>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'dashboard' ? 'active' : ''}`}
+          onClick={() => handleNav('dashboard')}
+        >
+          <LayoutDashboard size={16} /> Dashboard
+        </button>
         <button
           type="button"
           className={`nav-link ${activeTab === 'jobs' ? 'active' : ''}`}
