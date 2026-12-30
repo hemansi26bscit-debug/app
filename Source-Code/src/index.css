@@ -1492,6 +1492,195 @@ a {
   }
 }
 
+/* ==================== REGISTER PAGE ==================== */
+.register-page {
+  grid-template-columns: minmax(320px, 0.72fr) minmax(0, 1.28fr);
+}
+
+.register-form-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 32px 28px 48px;
+  overflow-y: auto;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 660px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 32px 34px;
+  box-shadow: var(--shadow-md);
+  animation: appFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.register-card-top {
+  margin-bottom: 22px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-type-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  text-align: left;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  transition: all 0.18s ease;
+}
+
+.account-type-card:hover {
+  border-color: var(--blue-400);
+  background: #f8fbff;
+}
+
+.account-type-card.active {
+  border-color: var(--blue-700);
+  background: var(--blue-50);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+}
+
+.account-type-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.account-type-card.active .account-type-icon {
+  background: linear-gradient(135deg, var(--blue-700), var(--blue-600));
+  color: var(--white);
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+}
+
+.account-type-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.account-type-card span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.form-section-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--blue-700);
+  margin-top: 6px;
+}
+
+.strength-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  flex: 1;
+}
+
+.strength-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  transition: background-color 0.2s ease;
+}
+
+.strength-bar.weak {
+  background: #e11d48;
+}
+
+.strength-bar.fair {
+  background: #d97706;
+}
+
+.strength-bar.good {
+  background: #0284c7;
+}
+
+.strength-bar.strong {
+  background: #059669;
+}
+
+.strength-label {
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 46px;
+  text-align: right;
+}
+
+.strength-label.weak {
+  color: #be123c;
+}
+
+.strength-label.fair {
+  color: #b45309;
+}
+
+.strength-label.good {
+  color: #0369a1;
+}
+
+.strength-label.strong {
+  color: #047857;
+}
+
+@media (max-width: 960px) {
+  .register-page {
+    grid-template-columns: 1fr;
+  }
+
+  .register-form-side {
+    padding: 20px 16px 40px;
+  }
+
+  .register-card {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .account-type-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;

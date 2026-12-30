@@ -9,6 +9,17 @@ export interface AuthUser {
   email: string;
   role: UserMode;
   createdAt: string;
+  phone?: string;
+  location?: string;
+  headline?: string;
+  experienceLevel?: string;
+  workMode?: string;
+  skills?: string[];
+  companyName?: string;
+  industry?: string;
+  companySize?: string;
+  website?: string;
+  jobTitle?: string;
 }
 
 interface AuthModalProps {

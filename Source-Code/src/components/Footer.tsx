@@ -7,6 +7,7 @@ interface FooterProps {
   onReplaySplash: () => void;
   onShowWelcome: () => void;
   onShowLogin: () => void;
+  onShowRegister: () => void;
 }
 
 export function Footer({
@@ -15,6 +16,7 @@ export function Footer({
   onReplaySplash,
   onShowWelcome,
   onShowLogin,
+  onShowRegister,
 }: FooterProps) {
   return (
     <footer className="footer">
@@ -48,6 +50,9 @@ export function Footer({
             </button>
             <button type="button" onClick={onShowLogin}>
               Log In Page
+            </button>
+            <button type="button" onClick={onShowRegister}>
+              Register
             </button>
             <button type="button" onClick={onShowWelcome}>
               Welcome Screen

@@ -20,6 +20,7 @@ import { JobDetailPanel } from './components/JobDetailPanel';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { PostJobModal } from './components/PostJobModal';
+import { RegisterPage } from './components/RegisterPage';
 import { SplashScreen } from './components/SplashScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
@@ -83,7 +84,8 @@ export default function App() {
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
-  const [page, setPage] = useState<'welcome' | 'login' | 'app'>('welcome');
+  const [page, setPage] = useState<'welcome' | 'login' | 'register' | 'app'>('welcome');
+  const [registerInitialType, setRegisterInitialType] = useState<UserMode>('candidate');
   const [authModalMode, setAuthModalMode] = useState<AuthMode | null>(null);
   const [splashKey, setSplashKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -103,11 +105,22 @@ export default function App() {
     setAuthModalMode(null);
     setPage('app');
     window.scrollTo({ top: 0 });
-    showToast(
-      mode === 'signup'
-        ? `Welcome to JOBORA, ${authenticatedUser.name.split(' ')[0]}!`
-        : `Signed in as ${authenticatedUser.name.split(' ')[0]}`
-    );
+    const firstName = authenticatedUser.name.split(' ')[0];
+    if (mode === 'signup') {
+      showToast(
+        authenticatedUser.companyName
+          ? `Welcome to JOBORA, ${firstName} (${authenticatedUser.companyName})!`
+          : `Welcome to JOBORA, ${firstName}!`
+      );
+    } else {
+      showToast(`Signed in as ${firstName}`);
+    }
+  };
+
+  const openRegisterPage = (type: UserMode = 'candidate') => {
+    setRegisterInitialType(type);
+    setPage('register');
+    window.scrollTo({ top: 0 });
   };
 
   const handleSignOut = () => {
@@ -343,7 +356,7 @@ export default function App() {
             setPage('login');
             window.scrollTo({ top: 0 });
           }}
-          onOpenSignup={() => setAuthModalMode('signup')}
+          onOpenSignup={() => openRegisterPage('candidate')}
           onReplayIntro={handleReplaySplash}
         />
       )}
@@ -354,7 +367,21 @@ export default function App() {
           onSuccess={(authenticatedUser) =>
             handleAuthenticate(authenticatedUser, 'login')
           }
-          onOpenSignup={() => setAuthModalMode('signup')}
+          onOpenSignup={() => openRegisterPage('candidate')}
+        />
+      )}
+
+      {page === 'register' && (
+        <RegisterPage
+          initialType={registerInitialType}
+          onBack={() => setPage('welcome')}
+          onSwitchToLogin={() => {
+            setPage('login');
+            window.scrollTo({ top: 0 });
+          }}
+          onSuccess={(authenticatedUser) =>
+            handleAuthenticate(authenticatedUser, 'signup')
+          }
         />
       )}
 
@@ -607,6 +634,7 @@ export default function App() {
           setPage('login');
           window.scrollTo({ top: 0 });
         }}
+        onShowRegister={() => openRegisterPage(userMode)}
       />
 
       {applyModalJob && (

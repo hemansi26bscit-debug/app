@@ -25,6 +25,12 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Secure Login Page** (`src/components/LoginPage.tsx`) — dedicated split-panel login experience featuring a sapphire security overview sidebar, validated email & password form, show/hide password toggle, Caps Lock warning, retry cooldown safeguard, **Remember my email** option (email only — never password), Candidate/Recruiter toggle, and an interactive **Forgot password?** reset request flow with confirmation state and resend timer.
 
+## Features (Phase 5)
+
+- **Separate Registration Forms** (`src/components/RegisterPage.tsx`) — dedicated registration page with tactile **Job Seeker** and **Job Employer** account-type switcher cards, contextual sapphire benefits panel, live **Password Strength Meter**, and tailored forms:
+  - **Job Seeker:** personal details, professional headline, experience level, preferred work mode, live skill tag preview, optional resume filename picker, password confirmation, and terms check.
+  - **Job Employer:** company details (name, industry, size, HQ, website), primary recruiter contact (name, role, work email, phone), password confirmation, hiring-authorization attestation, and terms check.
+
 ## Getting Started
 
 ```powershell
