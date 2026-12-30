@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Bookmark,
   Briefcase,
   CheckCircle2,
   Plus,
@@ -26,6 +25,7 @@ import { PostJobModal } from './components/PostJobModal';
 import { ProfilePage } from './components/ProfilePage';
 import { RegisterPage } from './components/RegisterPage';
 import { ResumePreviewModal } from './components/ResumePreviewModal';
+import { SavedJobsView } from './components/SavedJobsView';
 import { SeekerDashboard } from './components/SeekerDashboard';
 import { SplashScreen } from './components/SplashScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -45,6 +45,8 @@ import type {
 const STORAGE_KEYS = {
   jobs: 'jobora_custom_jobs_v1',
   saved: 'jobora_saved_jobs_v1',
+  favorites: 'jobora_favorite_jobs_v1',
+  notes: 'jobora_saved_notes_v1',
   applications: 'jobora_applications_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
@@ -117,6 +119,12 @@ export default function App() {
   );
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_KEYS.saved, ['job-01'])
+  );
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.favorites, ['job-01'])
+  );
+  const [savedNotes, setSavedNotes] = useState<Record<string, string>>(() =>
+    readStorage<Record<string, string>>(STORAGE_KEYS.notes, {})
   );
   const [applications, setApplications] = useState<Application[]>(() =>
     readStorage<Application[]>(STORAGE_KEYS.applications, [])
@@ -259,6 +267,22 @@ export default function App() {
       // ignore storage errors
     }
   }, [savedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoriteIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [favoriteIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(savedNotes));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedNotes]);
 
   useEffect(() => {
     try {
@@ -428,10 +452,46 @@ export default function App() {
   const handleToggleSave = (jobId: string) => {
     setSavedIds((prev) => {
       const exists = prev.includes(jobId);
+      if (exists) {
+        setFavoriteIds((favs) => favs.filter((id) => id !== jobId));
+      }
       showToast(exists ? 'Removed from saved jobs' : 'Saved to your shortlist');
       return exists ? prev.filter((id) => id !== jobId) : [...prev, jobId];
     });
   };
+
+  const handleToggleFavorite = (jobId: string) => {
+    setFavoriteIds((prev) => {
+      const exists = prev.includes(jobId);
+      showToast(exists ? 'Removed from top favorites' : 'Starred as a top favorite');
+      return exists ? prev.filter((id) => id !== jobId) : [...prev, jobId];
+    });
+  };
+
+  const handleUpdateNote = (jobId: string, note: string) => {
+    setSavedNotes((prev) => {
+      const next = { ...prev };
+      if (note) {
+        next[jobId] = note;
+      } else {
+        delete next[jobId];
+      }
+      return next;
+    });
+    showToast(note ? 'Saved note updated' : 'Note removed');
+  };
+
+  const handleClearAllSaved = () => {
+    setSavedIds([]);
+    setFavoriteIds([]);
+    setSavedNotes({});
+    showToast('Cleared all saved jobs');
+  };
+
+  const savedJobsList = useMemo(
+    () => allJobs.filter((job) => savedIds.includes(job.id)),
+    [allJobs, savedIds]
+  );
 
   const handleSubmitApplication = (
     payload: Omit<Application, 'id' | 'appliedAt' | 'status'>
@@ -721,42 +781,47 @@ export default function App() {
             />
           )}
 
-          {(activeTab === 'jobs' || activeTab === 'saved') && (
+          {activeTab === 'saved' && (
+            <SavedJobsView
+              savedJobs={savedJobsList}
+              companies={COMPANIES}
+              appliedJobIds={appliedJobIds}
+              favoriteIds={favoriteIds}
+              savedNotes={savedNotes}
+              onToggleSave={handleToggleSave}
+              onToggleFavorite={handleToggleFavorite}
+              onUpdateNote={handleUpdateNote}
+              onClearAllSaved={handleClearAllSaved}
+              onApplyJob={(job) => setApplyModalJob(job)}
+              onOpenJobDetails={(jobId) => openFullJobPage(jobId)}
+              onExploreJobs={() => {
+                setActiveTab('jobs');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
+
+          {activeTab === 'jobs' && (
             <>
-              {activeTab === 'jobs' && (
-                <CategoryShowcase
-                  jobs={allJobs}
-                  activeCategories={filters.categories}
-                  onSelectCategory={handleToggleCategory}
-                  compact
-                  title="Browse Categories"
-                  subtitle="Click any industry to filter open roles instantly."
+              <CategoryShowcase
+                jobs={allJobs}
+                activeCategories={filters.categories}
+                onSelectCategory={handleToggleCategory}
+                compact
+                title="Browse Categories"
+                subtitle="Click any industry to filter open roles instantly."
+              />
+
+              <div className="board-layout">
+                <FilterSidebar
+                  filters={filters}
+                  allJobs={allJobs}
+                  locations={uniqueLocations}
+                  mobileOpen={mobileFiltersOpen}
+                  onChange={setFilters}
+                  onReset={() => setFilters(DEFAULT_FILTERS)}
+                  activeFilterCount={activeFilterCount}
                 />
-              )}
-
-              {activeTab === 'saved' && (
-                <div className="section-header">
-                  <div>
-                    <h2>Saved Roles</h2>
-                    <p>Shortlisted opportunities ready whenever you want to apply.</p>
-                  </div>
-                </div>
-              )}
-
-              <div
-                className={`board-layout ${activeTab === 'saved' ? 'no-sidebar' : ''}`}
-              >
-                {activeTab === 'jobs' && (
-                  <FilterSidebar
-                    filters={filters}
-                    allJobs={allJobs}
-                    locations={uniqueLocations}
-                    mobileOpen={mobileFiltersOpen}
-                    onChange={setFilters}
-                    onReset={() => setFilters(DEFAULT_FILTERS)}
-                    activeFilterCount={activeFilterCount}
-                  />
-                )}
 
                 <div id="job-results">
                   {activeCompany && (
@@ -965,34 +1030,18 @@ export default function App() {
                   {filteredJobs.length === 0 ? (
                     <div className="empty-state">
                       <div className="empty-icon">
-                        {activeTab === 'saved' ? (
-                          <Bookmark size={26} />
-                        ) : (
-                          <Search size={26} />
-                        )}
+                        <Search size={26} />
                       </div>
-                      <h3>
-                        {activeTab === 'saved'
-                          ? 'No saved roles yet'
-                          : 'No matching roles found'}
-                      </h3>
+                      <h3>No matching roles found</h3>
                       <p>
-                        {activeTab === 'saved'
-                          ? 'Bookmark roles while browsing to compare compensation and apply later.'
-                          : 'Try broadening your search terms, clearing filters, or switching work modes.'}
+                        Try broadening your search terms, clearing filters, or switching work modes.
                       </p>
                       <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => {
-                          if (activeTab === 'saved') {
-                            setActiveTab('jobs');
-                          } else {
-                            setFilters(DEFAULT_FILTERS);
-                          }
-                        }}
+                        onClick={() => setFilters(DEFAULT_FILTERS)}
                       >
-                        {activeTab === 'saved' ? 'Discover Jobs' : 'Reset Filters'}
+                        Reset Filters
                       </button>
                     </div>
                   ) : (
