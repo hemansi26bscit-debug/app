@@ -24,3 +24,6 @@ setup/keylogger/Windows/logs/*
 # Flutter / Android local artifacts
 android/local.properties
 .dart_tool/
+*.keystore
+*.jks
+**/android-apk/build-out/
