@@ -1,4 +1,4 @@
-package com.jobora.app;
+package com.jobora.recruitment;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -81,7 +81,6 @@ public class MainActivity extends Activity {
                         headers.put("Access-Control-Allow-Origin", "*");
                         return new WebResourceResponse(mimeType, "UTF-8", 200, "OK", headers, stream);
                     } catch (IOException ignored) {
-                        // Fall back to SPA index.html for extension-less routes
                         if (!path.contains(".")) {
                             try {
                                 InputStream indexStream = assets.open("www/index.html");
@@ -100,10 +99,18 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
+                return handleUri(request.getUrl());
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUri(Uri.parse(url));
+            }
+
+            private boolean handleUri(Uri uri) {
                 if (uri == null) return false;
-                String host = uri.getHost();
-                if (APP_HOST.equalsIgnoreCase(host)) {
+                if (APP_HOST.equalsIgnoreCase(uri.getHost())) {
                     return false;
                 }
                 try {
