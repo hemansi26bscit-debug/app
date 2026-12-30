@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ApplyModal } from './components/ApplyModal';
 import { ApplicationsView } from './components/ApplicationsView';
+import { AuthModal, type AuthMode, type AuthUser } from './components/AuthModal';
 import { CompaniesView } from './components/CompaniesView';
 import { FilterSidebar } from './components/FilterSidebar';
 import { Footer } from './components/Footer';
@@ -19,6 +20,7 @@ import { JobDetailPanel } from './components/JobDetailPanel';
 import { Navbar } from './components/Navbar';
 import { PostJobModal } from './components/PostJobModal';
 import { SplashScreen } from './components/SplashScreen';
+import { WelcomeScreen } from './components/WelcomeScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
 import type {
   ActiveTab,
@@ -32,6 +34,7 @@ const STORAGE_KEYS = {
   jobs: 'jobora_custom_jobs_v1',
   saved: 'jobora_saved_jobs_v1',
   applications: 'jobora_applications_v1',
+  user: 'jobora_user_v1',
 };
 
 const DEFAULT_FILTERS: FilterState = {
@@ -66,6 +69,9 @@ export default function App() {
   const [applications, setApplications] = useState<Application[]>(() =>
     readStorage<Application[]>(STORAGE_KEYS.applications, [])
   );
+  const [user, setUser] = useState<AuthUser | null>(() =>
+    readStorage<AuthUser | null>(STORAGE_KEYS.user, null)
+  );
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('jobs');
   const [userMode, setUserMode] = useState<UserMode>('candidate');
@@ -76,6 +82,8 @@ export default function App() {
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [authModalMode, setAuthModalMode] = useState<AuthMode | null>(null);
   const [splashKey, setSplashKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -86,6 +94,24 @@ export default function App() {
   const handleReplaySplash = () => {
     setSplashKey((prev) => prev + 1);
     setShowSplash(true);
+  };
+
+  const handleAuthenticate = (authenticatedUser: AuthUser, mode: AuthMode) => {
+    setUser(authenticatedUser);
+    setUserMode(authenticatedUser.role);
+    setAuthModalMode(null);
+    setShowWelcome(false);
+    showToast(
+      mode === 'signup'
+        ? `Welcome to JOBORA, ${authenticatedUser.name.split(' ')[0]}!`
+        : `Signed in as ${authenticatedUser.name.split(' ')[0]}`
+    );
+  };
+
+  const handleSignOut = () => {
+    setUser(null);
+    setShowWelcome(true);
+    showToast('Signed out successfully');
   };
 
   const allJobs = useMemo(() => [...customJobs, ...INITIAL_JOBS], [customJobs]);
@@ -113,6 +139,18 @@ export default function App() {
       // ignore storage errors
     }
   }, [applications]);
+
+  useEffect(() => {
+    try {
+      if (user) {
+        localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.user);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!toast) return;
@@ -289,7 +327,22 @@ export default function App() {
       {showSplash && (
         <SplashScreen key={splashKey} onComplete={handleSplashComplete} />
       )}
-      <div className={`app-shell ${showSplash ? '' : 'app-reveal'}`}>
+
+      {showWelcome ? (
+        <WelcomeScreen
+          totalJobs={allJobs.length}
+          verifiedCompaniesCount={verifiedCompaniesCount}
+          remoteCount={remoteCount}
+          onGetStarted={() => {
+            setShowWelcome(false);
+            window.scrollTo({ top: 0 });
+          }}
+          onOpenLogin={() => setAuthModalMode('login')}
+          onOpenSignup={() => setAuthModalMode('signup')}
+          onReplayIntro={handleReplaySplash}
+        />
+      ) : (
+        <div className={`app-shell ${showSplash ? '' : 'app-reveal'}`}>
       <Navbar
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -307,7 +360,10 @@ export default function App() {
         }}
         savedCount={savedIds.length}
         applicationsCount={applications.length}
+        user={user}
         onOpenPostJob={() => setPostJobOpen(true)}
+        onOpenAuth={() => setAuthModalMode('login')}
+        onSignOut={handleSignOut}
       />
 
       {activeTab === 'jobs' && (
@@ -526,6 +582,7 @@ export default function App() {
         }}
         onOpenPostJob={() => setPostJobOpen(true)}
         onReplaySplash={handleReplaySplash}
+        onShowWelcome={() => setShowWelcome(true)}
       />
 
       {applyModalJob && (
@@ -544,6 +601,16 @@ export default function App() {
           onCreate={handleCreateJob}
         />
       )}
+        </div>
+      )}
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+          onAuthenticate={handleAuthenticate}
+        />
+      )}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">
@@ -551,7 +618,6 @@ export default function App() {
           <span>{toast}</span>
         </div>
       )}
-      </div>
     </>
   );
 }

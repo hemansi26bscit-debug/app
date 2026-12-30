@@ -16,6 +16,11 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Animated Splash Screen** (`src/components/SplashScreen.tsx`) — deep sapphire-to-royal-blue gradient backdrop, floating ambient light orbs, glassmorphic emblem with SVG stroke-draw logo animation, shimmer sweep, wordmark settle, hairline divider, *"Where ambition meets opportunity."* tagline, live progress bar with cycling status messages, Skip button, Footer **Replay Intro** trigger, and full `prefers-reduced-motion` support.
 
+## Features (Phase 3)
+
+- **Welcome Screen** (`src/components/WelcomeScreen.tsx`) — full-viewport split showcase combining crisp white typography with a sapphire blue preview panel featuring floating job & activity cards, live counts, and primary **Get Started**, **Log In**, and **Sign Up** actions.
+- **Demo Auth Modal** (`src/components/AuthModal.tsx`) — tabbed Log In / Sign Up modal with validation, password visibility toggle, Candidate/Recruiter role selection, Navbar user avatar chip + Sign Out, and local browser session persistence (passwords are never stored).
+
 ## Getting Started
 
 ```powershell

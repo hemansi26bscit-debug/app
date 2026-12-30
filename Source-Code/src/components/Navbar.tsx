@@ -4,11 +4,13 @@ import {
   Briefcase,
   Building2,
   FileText,
+  LogOut,
   Menu,
   Plus,
   X,
 } from 'lucide-react';
 import type { ActiveTab, UserMode } from '../types/job';
+import type { AuthUser } from './AuthModal';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -17,7 +19,10 @@ interface NavbarProps {
   onUserModeChange: (mode: UserMode) => void;
   savedCount: number;
   applicationsCount: number;
+  user: AuthUser | null;
   onOpenPostJob: () => void;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
 }
 
 export function BrandLogo() {
@@ -53,9 +58,21 @@ export function Navbar({
   onUserModeChange,
   savedCount,
   applicationsCount,
+  user,
   onOpenPostJob,
+  onOpenAuth,
+  onSignOut,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const initials = user
+    ? user.name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((n) => n[0]?.toUpperCase())
+        .join('')
+    : '';
 
   const handleNav = (tab: ActiveTab) => {
     onTabChange(tab);
@@ -141,6 +158,28 @@ export function Navbar({
             <Plus size={15} />
             Post a Job
           </button>
+
+          {user ? (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="user-chip" title={user.email}>
+                <span className="user-avatar-sm">{initials || 'U'}</span>
+                <span>{user.name.split(' ')[0]}</span>
+              </span>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={onSignOut}
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenAuth}>
+              Log In
+            </button>
+          )}
 
           <button
             type="button"

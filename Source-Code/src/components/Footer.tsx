@@ -5,9 +5,15 @@ interface FooterProps {
   onTabChange: (tab: ActiveTab) => void;
   onOpenPostJob: () => void;
   onReplaySplash: () => void;
+  onShowWelcome: () => void;
 }
 
-export function Footer({ onTabChange, onOpenPostJob, onReplaySplash }: FooterProps) {
+export function Footer({
+  onTabChange,
+  onOpenPostJob,
+  onReplaySplash,
+  onShowWelcome,
+}: FooterProps) {
   return (
     <footer className="footer">
       <div className="container">
@@ -37,6 +43,9 @@ export function Footer({ onTabChange, onOpenPostJob, onReplaySplash }: FooterPro
             </button>
             <button type="button" onClick={onOpenPostJob}>
               Post a Job
+            </button>
+            <button type="button" onClick={onShowWelcome}>
+              Welcome Screen
             </button>
             <button type="button" onClick={onReplaySplash}>
               Replay Intro
