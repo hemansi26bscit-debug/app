@@ -12,6 +12,7 @@ import { ApplicationsView } from './components/ApplicationsView';
 import { AuthModal, type AuthMode, type AuthUser } from './components/AuthModal';
 import { CategoryShowcase } from './components/CategoryShowcase';
 import { CompaniesView } from './components/CompaniesView';
+import { EmployerDashboard } from './components/EmployerDashboard';
 import { FilterSidebar } from './components/FilterSidebar';
 import { Footer } from './components/Footer';
 import { HeroSearch } from './components/HeroSearch';
@@ -199,7 +200,7 @@ export default function App() {
       skills: authenticatedUser.skills?.length ? authenticatedUser.skills : prev.skills,
     }));
     setAuthModalMode(null);
-    setActiveTab(authenticatedUser.role === 'candidate' ? 'dashboard' : 'jobs');
+    setActiveTab('dashboard');
     setPage('app');
     window.scrollTo({ top: 0 });
     const firstName = authenticatedUser.name.split(' ')[0];
@@ -240,7 +241,7 @@ export default function App() {
       skills: verifiedUser.skills?.length ? verifiedUser.skills : prev.skills,
     }));
     setPendingOtpUser(null);
-    setActiveTab(verifiedUser.role === 'candidate' ? 'dashboard' : 'jobs');
+    setActiveTab('dashboard');
     setPage('app');
     window.scrollTo({ top: 0 });
     const firstName = verifiedUser.name.split(' ')[0];
@@ -597,11 +598,24 @@ export default function App() {
   const handleCreateJob = (job: Job) => {
     setCustomJobs((prev) => [job, ...prev]);
     setPostJobOpen(false);
-    setActiveTab('jobs');
-    setFilters(DEFAULT_FILTERS);
     setSelectedJobId(job.id);
+    if (userMode === 'recruiter') {
+      setActiveTab('dashboard');
+    } else {
+      setActiveTab('jobs');
+      setFilters(DEFAULT_FILTERS);
+    }
     showToast(`Published "${job.title}" to JOBORA`);
   };
+
+  const handleDeleteJob = (jobId: string) => {
+    setCustomJobs((prev) => prev.filter((j) => j.id !== jobId));
+    setSavedIds((prev) => prev.filter((id) => id !== jobId));
+    setFavoriteIds((prev) => prev.filter((id) => id !== jobId));
+    showToast('Job posting removed');
+  };
+
+  const customJobIds = useMemo(() => new Set(customJobs.map((j) => j.id)), [customJobs]);
 
   const handleQuickSearch = (term: string) => {
     if (term === 'Remote') {
@@ -740,10 +754,12 @@ export default function App() {
         userMode={userMode}
         onUserModeChange={(mode) => {
           setUserMode(mode);
+          setFullDetailJobId(null);
+          setActiveTab('dashboard');
           showToast(
             mode === 'recruiter'
-              ? 'Switched to Recruiter workspace'
-              : 'Switched to Candidate workspace'
+              ? 'Switched to Employer Dashboard'
+              : 'Switched to Job Seeker Dashboard'
           );
         }}
         savedCount={savedIds.length}
@@ -818,7 +834,22 @@ export default function App() {
             />
           ) : (
             <>
-          {activeTab === 'dashboard' && (
+          {activeTab === 'dashboard' && userMode === 'recruiter' && (
+            <EmployerDashboard
+              user={user}
+              jobs={allJobs}
+              customJobIds={customJobIds}
+              companies={COMPANIES}
+              applications={applications}
+              onOpenPostJob={() => setPostJobOpen(true)}
+              onInspectJob={(jobId) => openFullJobPage(jobId)}
+              onDeleteJob={handleDeleteJob}
+              onUpdateApplicationStatus={handleUpdateApplicationStatus}
+              onSeedApplicants={handleSeedSampleApplications}
+            />
+          )}
+
+          {activeTab === 'dashboard' && userMode === 'candidate' && (
             <SeekerDashboard
               user={user}
               jobs={allJobs}

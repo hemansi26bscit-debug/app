@@ -75,6 +75,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Application Status Tracking** (`src/components/ApplicationsView.tsx`, `src/utils/applicationStatus.ts`) — full tracking for **Applied**, **Shortlisted**, **Rejected**, and **Selected** statuses with a 5-card interactive KPI strip, search & filter pills, visual hiring-stage stepper (`Applied → Shortlisted → Selected`), clear `Rejected` outcome banner, live demo status switcher dropdown, semantic status pills synced to the Dashboard, and a one-click **Load Sample Tracker** button.
 
+## Features (Phase 17)
+
+- **Employer Dashboard** (`src/components/EmployerDashboard.tsx`) — dedicated hiring console displayed automatically in **Recruiter** mode with a sapphire header, **+ Post a New Job** CTA, 4 live KPI cards (Active Postings, Submitted Applicants, Shortlisted, Selected Hires), **Job Postings Management** (search, applicant count pills, View Details, Delete custom posts), and **Applicant Management Pipeline** (filter by role & status, search candidates, view resume metadata & cover notes, and one-click **Shortlist**, **Select**, or **Reject** actions synced live with the candidate's tracker).
+
 ## Getting Started
 
 ```powershell
