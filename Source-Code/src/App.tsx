@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { AdminDashboard } from './components/AdminDashboard';
 import { ApplyModal } from './components/ApplyModal';
 import { ApplicationsView } from './components/ApplicationsView';
 import { AuthModal, type AuthMode, type AuthUser } from './components/AuthModal';
@@ -37,6 +38,8 @@ import { stripDataUrlForStorage } from './utils/resume';
 import { normalizeApplicationStatus } from './utils/applicationStatus';
 import type {
   ActiveTab,
+  AdminReport,
+  AdminUserRecord,
   AppNotification,
   Application,
   ApplicationStatus,
@@ -47,6 +50,8 @@ import type {
   InterviewStatus,
   Job,
   JobCategory,
+  JobModerationStatus,
+  ModerationStatus,
   NotificationType,
   SeekerProfile,
   StoredResume,
@@ -63,10 +68,98 @@ const STORAGE_KEYS = {
   conversations: 'jobora_conversations_v1',
   notifications: 'jobora_notifications_v1',
   followedCompanies: 'jobora_followed_companies_v1',
+  adminUsers: 'jobora_admin_users_v1',
+  adminReports: 'jobora_admin_reports_v1',
+  adminJobMod: 'jobora_admin_job_mod_v1',
+  adminEmpStatus: 'jobora_admin_emp_status_v1',
+  adminEmpVerified: 'jobora_admin_emp_verified_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
   profile: 'jobora_seeker_profile_v1',
 };
+
+const INITIAL_ADMIN_USERS: AdminUserRecord[] = [
+  {
+    id: 'usr-1',
+    name: 'Alex Morgan',
+    email: 'alex.morgan@jobora.example',
+    role: 'candidate',
+    headline: 'Full-Stack Software Engineer',
+    joinedAt: 'Nov 14, 2026',
+    verified: true,
+    status: 'Active',
+    applicationsCount: 3,
+  },
+  {
+    id: 'usr-2',
+    name: 'Priya Nair',
+    email: 'priya.nair@meridian.example',
+    role: 'recruiter',
+    headline: 'Senior Technical Recruiter · Meridian Cloud',
+    joinedAt: 'Nov 02, 2026',
+    verified: true,
+    status: 'Active',
+    applicationsCount: 0,
+  },
+  {
+    id: 'usr-3',
+    name: 'Daniel Brooks',
+    email: 'daniel.brooks@example.com',
+    role: 'candidate',
+    headline: 'Commercial Banking Analyst',
+    joinedAt: 'Dec 08, 2026',
+    verified: false,
+    status: 'Active',
+    applicationsCount: 2,
+  },
+  {
+    id: 'usr-4',
+    name: 'Sofia Alvarez',
+    email: 'sofia.a@example.com',
+    role: 'candidate',
+    headline: 'Brand & Digital Marketing Lead',
+    joinedAt: 'Dec 19, 2026',
+    verified: true,
+    status: 'Suspended',
+    applicationsCount: 1,
+  },
+];
+
+const INITIAL_ADMIN_REPORTS: AdminReport[] = [
+  {
+    id: 'rep-1',
+    type: 'Salary Mismatch',
+    targetType: 'Job',
+    targetName: 'Solutions Architect, Enterprise',
+    reportedBy: 'Alex Morgan',
+    reason: 'Listed contract rate differs slightly from the recruiter intro email range.',
+    createdAt: 'Dec 28, 2026',
+    priority: 'Medium',
+    status: 'Open',
+  },
+  {
+    id: 'rep-2',
+    type: 'Unresponsive Employer',
+    targetType: 'Employer',
+    targetName: 'BlueBridge Logistics',
+    reportedBy: 'Daniel Brooks',
+    reason: 'No status update after completing initial assessment over 3 weeks ago.',
+    createdAt: 'Dec 24, 2026',
+    priority: 'Low',
+    status: 'Investigating',
+  },
+  {
+    id: 'rep-3',
+    type: 'Suspicious Link',
+    targetType: 'Job',
+    targetName: 'Remote Growth Lead (External Form)',
+    reportedBy: 'Sofia Alvarez',
+    reason: 'External portfolio link redirected to an unverified shortener domain.',
+    createdAt: 'Dec 29, 2026',
+    priority: 'High',
+    status: 'Open',
+  },
+];
 
 const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
@@ -207,6 +300,21 @@ export default function App() {
   const [selectedCompanyProfileId, setSelectedCompanyProfileId] = useState<string | null>(null);
   const [followedCompanyIds, setFollowedCompanyIds] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_KEYS.followedCompanies, ['meridian-cloud'])
+  );
+  const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>(() =>
+    readStorage<AdminUserRecord[]>(STORAGE_KEYS.adminUsers, INITIAL_ADMIN_USERS)
+  );
+  const [adminReports, setAdminReports] = useState<AdminReport[]>(() =>
+    readStorage<AdminReport[]>(STORAGE_KEYS.adminReports, INITIAL_ADMIN_REPORTS)
+  );
+  const [jobModeration, setJobModeration] = useState<Record<string, JobModerationStatus>>(() =>
+    readStorage<Record<string, JobModerationStatus>>(STORAGE_KEYS.adminJobMod, {})
+  );
+  const [employerStatuses, setEmployerStatuses] = useState<Record<string, ModerationStatus>>(() =>
+    readStorage<Record<string, ModerationStatus>>(STORAGE_KEYS.adminEmpStatus, {})
+  );
+  const [employerVerifiedOverrides, setEmployerVerifiedOverrides] = useState<Record<string, boolean>>(() =>
+    readStorage<Record<string, boolean>>(STORAGE_KEYS.adminEmpVerified, {})
   );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
@@ -390,6 +498,18 @@ export default function App() {
       // ignore storage errors
     }
   }, [followedCompanyIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.adminUsers, JSON.stringify(adminUsers));
+      localStorage.setItem(STORAGE_KEYS.adminReports, JSON.stringify(adminReports));
+      localStorage.setItem(STORAGE_KEYS.adminJobMod, JSON.stringify(jobModeration));
+      localStorage.setItem(STORAGE_KEYS.adminEmpStatus, JSON.stringify(employerStatuses));
+      localStorage.setItem(STORAGE_KEYS.adminEmpVerified, JSON.stringify(employerVerifiedOverrides));
+    } catch {
+      // ignore storage errors
+    }
+  }, [adminUsers, adminReports, jobModeration, employerStatuses, employerVerifiedOverrides]);
 
   // Real-time cross-tab sync via BroadcastChannel + storage fallback
   useEffect(() => {
@@ -1778,6 +1898,61 @@ export default function App() {
                 setPendingOtpUser(user);
                 setPage('otp');
                 window.scrollTo({ top: 0 });
+              }}
+              onToast={showToast}
+            />
+          )}
+
+          {activeTab === 'admin' && (
+            <AdminDashboard
+              users={adminUsers}
+              companies={COMPANIES}
+              employerStatuses={employerStatuses}
+              employerVerifiedOverrides={employerVerifiedOverrides}
+              jobs={allJobs}
+              jobModeration={jobModeration}
+              reports={adminReports}
+              onToggleUserVerified={(userId) => {
+                setAdminUsers((prev) =>
+                  prev.map((u) => (u.id === userId ? { ...u, verified: !u.verified } : u))
+                );
+                showToast('Updated user verification status');
+              }}
+              onToggleUserStatus={(userId) => {
+                setAdminUsers((prev) =>
+                  prev.map((u) =>
+                    u.id === userId
+                      ? { ...u, status: u.status === 'Active' ? 'Suspended' : 'Active' }
+                      : u
+                  )
+                );
+                showToast('Updated user account status');
+              }}
+              onDeleteUser={(userId) => {
+                setAdminUsers((prev) => prev.filter((u) => u.id !== userId));
+                showToast('User removed from directory');
+              }}
+              onToggleEmployerVerified={(companyId, current) => {
+                setEmployerVerifiedOverrides((prev) => ({ ...prev, [companyId]: !current }));
+                showToast(!current ? 'Employer verified' : 'Employer verification revoked');
+              }}
+              onToggleEmployerStatus={(companyId) => {
+                setEmployerStatuses((prev) => ({
+                  ...prev,
+                  [companyId]: (prev[companyId] ?? 'Active') === 'Active' ? 'Suspended' : 'Active',
+                }));
+                showToast('Updated employer status');
+              }}
+              onSetJobModeration={(jobId, status) => {
+                setJobModeration((prev) => ({ ...prev, [jobId]: status }));
+                showToast(`Job marked as ${status}`);
+              }}
+              onInspectJob={(jobId) => openFullJobPage(jobId)}
+              onUpdateReportStatus={(reportId, status) => {
+                setAdminReports((prev) =>
+                  prev.map((r) => (r.id === reportId ? { ...r, status } : r))
+                );
+                showToast(`Report updated to ${status}`);
               }}
               onToast={showToast}
             />

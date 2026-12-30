@@ -106,6 +106,14 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Rich Company Profiles** (`src/components/CompanyLogoMark.tsx`, `src/components/CompanyProfilePage.tsx`, `src/components/CompaniesView.tsx`) — searchable company directory with industry & **Following** filters, custom geometric blue **SVG logo marks** per employer, full-page company profiles showcasing logo, tagline, mission statement, culture/benefits highlights, multiple office locations, company snapshot, **Follow Company** toggle (persisted in `localStorage`), and live **Available Jobs** list with Bookmark, Details, and Apply Now controls.
 
+## Features (Phase 24)
+
+- **Admin Dashboard** (`src/components/AdminDashboard.tsx`) — platform governance console accessible via the Navbar shield button and Footer link with live KPI cards, **CSV Export**, search/filter controls, and 4 dedicated tabs:
+  - **Users:** verify/unverify accounts, suspend/reinstate, and delete users.
+  - **Employers:** approve/revoke verified badges and suspend/activate organizations.
+  - **Jobs:** moderation queue (`Approved`, `Flagged`, `Removed`) with direct **View** deep links.
+  - **Reports:** safety & quality report queue with priority pills (`High`, `Medium`, `Low`) and `Investigate`, `Resolve`, and `Dismiss` workflow — all persisted in `localStorage`.
+
 ## Getting Started
 
 ```powershell

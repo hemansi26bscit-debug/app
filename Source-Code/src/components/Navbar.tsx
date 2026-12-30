@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquare,
   Plus,
+  ShieldCheck,
   User,
   X,
 } from 'lucide-react';
@@ -211,6 +212,16 @@ export function Navbar({
             onOpenNotification={onOpenNotification}
           />
 
+          <button
+            type="button"
+            className={`icon-btn ${activeTab === 'admin' ? 'saved' : ''}`}
+            aria-label="Open Admin Dashboard"
+            title="Admin Dashboard"
+            onClick={() => handleNav('admin')}
+          >
+            <ShieldCheck size={17} />
+          </button>
+
           {user ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <button
@@ -307,6 +318,13 @@ export function Navbar({
           onClick={() => handleNav('profile')}
         >
           <User size={16} /> Profile
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'admin' ? 'active' : ''}`}
+          onClick={() => handleNav('admin')}
+        >
+          <ShieldCheck size={16} /> Admin Dashboard
         </button>
         <div className="mode-switch" style={{ alignSelf: 'flex-start', marginTop: 6 }}>
           <button

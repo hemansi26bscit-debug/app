@@ -106,7 +106,8 @@ export type ActiveTab =
   | 'applications'
   | 'messages'
   | 'companies'
-  | 'profile';
+  | 'profile'
+  | 'admin';
 
 export type UserMode = 'candidate' | 'recruiter';
 
@@ -199,4 +200,33 @@ export interface AppNotification {
   read: boolean;
   targetTab?: ActiveTab;
   targetJobId?: string;
+}
+
+export type ModerationStatus = 'Active' | 'Suspended';
+export type JobModerationStatus = 'Approved' | 'Flagged' | 'Removed';
+export type ReportStatus = 'Open' | 'Investigating' | 'Resolved' | 'Dismissed';
+export type ReportPriority = 'High' | 'Medium' | 'Low';
+
+export interface AdminUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: UserMode;
+  headline: string;
+  joinedAt: string;
+  verified: boolean;
+  status: ModerationStatus;
+  applicationsCount: number;
+}
+
+export interface AdminReport {
+  id: string;
+  type: 'Spam Posting' | 'Salary Mismatch' | 'Unresponsive Employer' | 'Suspicious Link';
+  targetType: 'Job' | 'Employer' | 'User';
+  targetName: string;
+  reportedBy: string;
+  reason: string;
+  createdAt: string;
+  priority: ReportPriority;
+  status: ReportStatus;
 }
