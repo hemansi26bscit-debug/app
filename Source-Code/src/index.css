@@ -4345,6 +4345,81 @@ a {
   }
 }
 
+/* ==================== POST JOB MODAL BUILDER ==================== */
+.post-job-modal {
+  max-width: 740px;
+}
+
+.post-salary-card {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-100);
+}
+
+.post-salary-preview {
+  min-width: 170px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  border: 1px solid var(--blue-200);
+}
+
+.post-salary-preview span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.post-salary-preview strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--blue-800);
+  margin-top: 2px;
+}
+
+.post-req-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.post-req-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--navy-900);
+}
+
+.post-req-item span {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.post-toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;

@@ -79,6 +79,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Employer Dashboard** (`src/components/EmployerDashboard.tsx`) — dedicated hiring console displayed automatically in **Recruiter** mode with a sapphire header, **+ Post a New Job** CTA, 4 live KPI cards (Active Postings, Submitted Applicants, Shortlisted, Selected Hires), **Job Postings Management** (search, applicant count pills, View Details, Delete custom posts), and **Applicant Management Pipeline** (filter by role & status, search candidates, view resume metadata & cover notes, and one-click **Shortlist**, **Select**, or **Reject** actions synced live with the candidate's tracker).
 
+## Features (Phase 18)
+
+- **Rich Job Posting Builder** (`src/components/PostJobModal.tsx`) — 5-section employer posting modal with **Location** autocomplete, **Salary Range** with live published-band preview card, interactive **Required Skills** chip builder (Enter/comma + quick-add suggestions), interactive **Requirements** list builder (add/remove individual bullets), optional **Responsibilities & Benefits** fields, and **Featured / Urgent Hire** flags.
+
 ## Getting Started
 
 ```powershell

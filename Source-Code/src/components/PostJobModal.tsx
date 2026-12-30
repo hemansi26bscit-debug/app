@@ -1,10 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  DollarSign,
+  MapPin,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   ALL_CATEGORIES,
   ALL_EMPLOYMENT_TYPES,
   ALL_EXPERIENCE_LEVELS,
   ALL_WORK_MODES,
+  formatSalaryRange,
 } from '../data/jobs';
 import type {
   Company,
@@ -21,6 +31,30 @@ interface PostJobModalProps {
   onCreate: (job: Job) => void;
 }
 
+const LOCATION_SUGGESTIONS = [
+  'Remote',
+  'San Francisco, CA',
+  'New York, NY',
+  'Austin, TX',
+  'Boston, MA',
+  'Seattle, WA',
+  'Chicago, IL',
+  'Denver, CO',
+  'Los Angeles, CA',
+  'Charlotte, NC',
+];
+
+const QUICK_SKILLS = [
+  'React',
+  'TypeScript',
+  'Python',
+  'AWS',
+  'SQL',
+  'Financial Modeling',
+  'Digital Marketing',
+  'Healthcare Ops',
+];
+
 export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps) {
   const [title, setTitle] = useState('');
   const [companyId, setCompanyId] = useState(companies[0]?.id ?? '');
@@ -31,23 +65,110 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('Senior');
   const [salaryMin, setSalaryMin] = useState(120);
   const [salaryMax, setSalaryMax] = useState(155);
-  const [skillsText, setSkillsText] = useState('React, TypeScript, API Design');
+  const [featured, setFeatured] = useState(true);
+  const [urgent, setUrgent] = useState(false);
+
+  // Interactive Skills builder
+  const [skills, setSkills] = useState<string[]>(['React', 'TypeScript', 'API Design']);
+  const [skillInput, setSkillInput] = useState('');
+
+  // Interactive Requirements builder
+  const [requirements, setRequirements] = useState<string[]>([
+    '4+ years of relevant industry experience.',
+    'Strong problem-solving and cross-team communication skills.',
+  ]);
+  const [reqInput, setReqInput] = useState('');
+
+  // Optional Responsibilities & Benefits
   const [summary, setSummary] = useState('');
+  const [responsibilitiesText, setResponsibilitiesText] = useState('');
+  const [benefitsText, setBenefitsText] = useState('');
   const [error, setError] = useState('');
+
+  const addSkill = (raw: string) => {
+    const items = raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (items.length === 0) return;
+    setSkills((prev) => {
+      const next = [...prev];
+      items.forEach((item) => {
+        if (!next.some((existing) => existing.toLowerCase() === item.toLowerCase())) {
+          next.push(item);
+        }
+      });
+      return next;
+    });
+    setSkillInput('');
+    if (error) setError('');
+  };
+
+  const removeSkill = (skill: string) => {
+    setSkills((prev) => prev.filter((s) => s !== skill));
+  };
+
+  const addRequirement = () => {
+    const clean = reqInput.trim();
+    if (!clean) return;
+    setRequirements((prev) => [...prev, clean]);
+    setReqInput('');
+    if (error) setError('');
+  };
+
+  const removeRequirement = (index: number) => {
+    setRequirements((prev) => prev.filter((_, idx) => idx !== index));
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !summary.trim()) {
-      setError('Please provide both a job title and a brief role overview.');
+    if (!title.trim()) {
+      setError('Please enter a job title.');
+      return;
+    }
+    if (!location.trim()) {
+      setError('Please specify a job location (city/state or Remote).');
+      return;
+    }
+    if (salaryMin <= 0 || salaryMax <= 0) {
+      setError('Please enter valid annual salary amounts.');
       return;
     }
     if (salaryMax < salaryMin) {
       setError('Maximum salary must be greater than or equal to minimum salary.');
       return;
     }
-    const parsedSkills = skillsText
-      .split(',')
-      .map((s) => s.trim())
+    const finalSkills = skillInput.trim()
+      ? Array.from(new Set([...skills, ...skillInput.split(',').map((s) => s.trim()).filter(Boolean)]))
+      : skills;
+
+    if (finalSkills.length === 0) {
+      setError('Please add at least one required skill.');
+      return;
+    }
+
+    const finalRequirements = reqInput.trim()
+      ? [...requirements, reqInput.trim()]
+      : requirements;
+
+    if (finalRequirements.length === 0) {
+      setError('Please add at least one job requirement.');
+      return;
+    }
+
+    if (!summary.trim()) {
+      setError('Please provide a brief role overview.');
+      return;
+    }
+
+    const parsedResponsibilities = responsibilitiesText
+      .split('\n')
+      .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+      .filter(Boolean);
+
+    const parsedBenefits = benefitsText
+      .split('\n')
+      .map((line) => line.replace(/^[-•*]\s*/, '').trim())
       .filter(Boolean);
 
     const newJob: Job = {
@@ -55,32 +176,35 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
       title: title.trim(),
       companyId,
       category,
-      location: location.trim() || 'Remote',
+      location: location.trim(),
       workMode,
       employmentType,
       experienceLevel,
       salaryMin,
       salaryMax,
       postedDaysAgo: 0,
-      featured: true,
+      featured,
+      urgent,
       applicantsCount: 0,
-      skills: parsedSkills.length > 0 ? parsedSkills : ['Communication', 'Collaboration'],
+      skills: finalSkills,
       summary: summary.trim(),
-      responsibilities: [
-        'Collaborate across product, engineering, and business stakeholders to ship key initiatives.',
-        'Maintain high quality standards across planning, execution, and measurable outcomes.',
-        'Mentor peers and help refine team workflows and documentation.',
-      ],
-      requirements: [
-        `Demonstrated experience operating at the ${experienceLevel.toLowerCase()} level in ${category.toLowerCase()}.`,
-        'Strong problem-solving skills and clear written communication.',
-        `Hands-on proficiency with ${parsedSkills.slice(0, 3).join(', ') || 'core role tooling'}.`,
-      ],
-      benefits: [
-        'Competitive base salary and performance bonus',
-        'Comprehensive health, dental, and vision insurance',
-        'Flexible work schedule and annual learning stipend',
-      ],
+      responsibilities:
+        parsedResponsibilities.length > 0
+          ? parsedResponsibilities
+          : [
+              'Collaborate across product, engineering, and business stakeholders to ship key initiatives.',
+              'Maintain high quality standards across planning, execution, and measurable outcomes.',
+              'Mentor peers and help refine team workflows and documentation.',
+            ],
+      requirements: finalRequirements,
+      benefits:
+        parsedBenefits.length > 0
+          ? parsedBenefits
+          : [
+              'Competitive base salary and performance bonus',
+              'Comprehensive health, dental, and vision insurance',
+              'Flexible work schedule and annual learning stipend',
+            ],
     };
 
     onCreate(newJob);
@@ -96,13 +220,13 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal wide">
-        <form onSubmit={handleSubmit}>
+      <div className="modal post-job-modal">
+        <form onSubmit={handleSubmit} noValidate>
           <div className="modal-header">
             <div>
-              <h3 id="post-job-title">Post a New Role on JOBORA</h3>
+              <h3 id="post-job-title">Post a New Job on JOBORA</h3>
               <p className="modal-subtitle">
-                Publish immediately to the verified talent board with transparent compensation.
+                Publish immediately with transparent salary, required skills, location, and clear requirements.
               </p>
             </div>
             <button
@@ -116,6 +240,8 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
           </div>
 
           <div className="modal-body">
+            {/* Section 1: Role Basics */}
+            <div className="form-section-label">1. Role Basics</div>
             <div className="form-grid">
               <div className="form-field">
                 <label htmlFor="post-title">Job title *</label>
@@ -146,7 +272,7 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
 
             <div className="form-grid">
               <div className="form-field">
-                <label htmlFor="post-category">Department</label>
+                <label htmlFor="post-category">Category</label>
                 <select
                   id="post-category"
                   value={category}
@@ -160,14 +286,18 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
                 </select>
               </div>
               <div className="form-field">
-                <label htmlFor="post-location">Location</label>
-                <input
-                  id="post-location"
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="San Francisco, CA or Remote"
-                />
+                <label htmlFor="post-level">Experience level</label>
+                <select
+                  id="post-level"
+                  value={experienceLevel}
+                  onChange={(e) => setExperienceLevel(e.target.value as ExperienceLevel)}
+                >
+                  {ALL_EXPERIENCE_LEVELS.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -187,7 +317,7 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
                 </select>
               </div>
               <div className="form-field">
-                <label htmlFor="post-type">Employment type</label>
+                <label htmlFor="post-type">Job type</label>
                 <select
                   id="post-type"
                   value={employmentType}
@@ -202,58 +332,176 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
               </div>
             </div>
 
-            <div className="form-grid">
-              <div className="form-field">
-                <label htmlFor="post-level">Experience level</label>
-                <select
-                  id="post-level"
-                  value={experienceLevel}
-                  onChange={(e) => setExperienceLevel(e.target.value as ExperienceLevel)}
-                >
-                  {ALL_EXPERIENCE_LEVELS.map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-field">
-                <label htmlFor="post-skills">Key skills (comma-separated)</label>
+            {/* Section 2: Salary & Location */}
+            <div className="form-section-label">2. Location &amp; Salary Range</div>
+            <div className="form-field">
+              <label htmlFor="post-location">Location *</label>
+              <div className="input-with-icon">
+                <MapPin size={16} className="field-icon" />
                 <input
-                  id="post-skills"
+                  id="post-location"
                   type="text"
-                  value={skillsText}
-                  onChange={(e) => setSkillsText(e.target.value)}
-                  placeholder="TypeScript, AWS, System Design"
+                  list="post-location-suggestions"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="San Francisco, CA or Remote"
+                  required
                 />
+                <datalist id="post-location-suggestions">
+                  {LOCATION_SUGGESTIONS.map((loc) => (
+                    <option key={loc} value={loc} />
+                  ))}
+                </datalist>
               </div>
             </div>
 
-            <div className="form-grid">
-              <div className="form-field">
-                <label htmlFor="post-sal-min">Min salary ($k / yr)</label>
-                <input
-                  id="post-sal-min"
-                  type="number"
-                  min={20}
-                  max={500}
-                  value={salaryMin}
-                  onChange={(e) => setSalaryMin(Number(e.target.value))}
-                />
+            <div className="post-salary-card">
+              <div className="form-grid" style={{ flex: 1 }}>
+                <div className="form-field">
+                  <label htmlFor="post-sal-min">Min salary ($k / yr) *</label>
+                  <div className="input-with-icon">
+                    <DollarSign size={15} className="field-icon" />
+                    <input
+                      id="post-sal-min"
+                      type="number"
+                      min={10}
+                      max={600}
+                      value={salaryMin}
+                      onChange={(e) => setSalaryMin(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="post-sal-max">Max salary ($k / yr) *</label>
+                  <div className="input-with-icon">
+                    <DollarSign size={15} className="field-icon" />
+                    <input
+                      id="post-sal-max"
+                      type="number"
+                      min={10}
+                      max={800}
+                      value={salaryMax}
+                      onChange={(e) => setSalaryMax(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="form-field">
-                <label htmlFor="post-sal-max">Max salary ($k / yr)</label>
-                <input
-                  id="post-sal-max"
-                  type="number"
-                  min={20}
-                  max={600}
-                  value={salaryMax}
-                  onChange={(e) => setSalaryMax(Number(e.target.value))}
-                />
+              <div className="post-salary-preview">
+                <span>Published band</span>
+                <strong className="tabular">
+                  {salaryMax >= salaryMin && salaryMin > 0
+                    ? `${formatSalaryRange(salaryMin, salaryMax)} / yr`
+                    : 'Invalid range'}
+                </strong>
               </div>
             </div>
 
+            {/* Section 3: Skills Builder */}
+            <div className="form-section-label">3. Required Skills *</div>
+            <div className="form-field">
+              <div className="skill-add-row" style={{ marginBottom: 4 }}>
+                <input
+                  type="text"
+                  value={skillInput}
+                  onChange={(e) => setSkillInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ',') {
+                      e.preventDefault();
+                      addSkill(skillInput);
+                    }
+                  }}
+                  placeholder="Type a skill and press Enter (comma-separated supported)"
+                  aria-label="Add required skill"
+                />
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={() => addSkill(skillInput)}
+                >
+                  <Plus size={14} /> Add Skill
+                </button>
+              </div>
+
+              <div className="profile-skills-wrap">
+                {skills.map((skill) => (
+                  <button
+                    key={skill}
+                    type="button"
+                    className="profile-skill-chip"
+                    onClick={() => removeSkill(skill)}
+                    title={`Remove ${skill}`}
+                  >
+                    <span>{skill}</span>
+                    <X size={12} />
+                  </button>
+                ))}
+              </div>
+
+              <div className="chip-grid" style={{ marginTop: 4 }}>
+                {QUICK_SKILLS.filter(
+                  (qs) => !skills.some((s) => s.toLowerCase() === qs.toLowerCase())
+                )
+                  .slice(0, 6)
+                  .map((qs) => (
+                    <button
+                      key={qs}
+                      type="button"
+                      className="filter-chip"
+                      onClick={() => addSkill(qs)}
+                    >
+                      + {qs}
+                    </button>
+                  ))}
+              </div>
+            </div>
+
+            {/* Section 4: Requirements Builder */}
+            <div className="form-section-label">4. Requirements *</div>
+            <div className="form-field">
+              <div className="skill-add-row" style={{ marginBottom: 6 }}>
+                <input
+                  type="text"
+                  value={reqInput}
+                  onChange={(e) => setReqInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addRequirement();
+                    }
+                  }}
+                  placeholder="e.g. Bachelor's degree in CS or equivalent experience"
+                  aria-label="Add job requirement"
+                />
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={addRequirement}
+                >
+                  <Plus size={14} /> Add
+                </button>
+              </div>
+
+              <div className="post-req-list">
+                {requirements.map((req, idx) => (
+                  <div key={`${req}-${idx}`} className="post-req-item">
+                    <CheckCircle2 size={15} style={{ color: 'var(--blue-700)', flexShrink: 0 }} />
+                    <span>{req}</span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 28, height: 28 }}
+                      aria-label="Remove requirement"
+                      onClick={() => removeRequirement(idx)}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Section 5: Overview & Optional Details */}
+            <div className="form-section-label">5. Role Overview &amp; Highlights</div>
             <div className="form-field">
               <label htmlFor="post-summary">Role overview *</label>
               <textarea
@@ -265,15 +513,64 @@ export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps
               />
             </div>
 
-            {error && <p className="form-error">{error}</p>}
+            <div className="form-grid">
+              <div className="form-field">
+                <label htmlFor="post-resp">Responsibilities (optional, one per line)</label>
+                <textarea
+                  id="post-resp"
+                  value={responsibilitiesText}
+                  onChange={(e) => setResponsibilitiesText(e.target.value)}
+                  placeholder="Lead quarterly roadmap planning&#10;Mentor junior engineers"
+                  style={{ minHeight: 74 }}
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="post-benefits">Benefits (optional, one per line)</label>
+                <textarea
+                  id="post-benefits"
+                  value={benefitsText}
+                  onChange={(e) => setBenefitsText(e.target.value)}
+                  placeholder="Full health & dental insurance&#10;Annual learning stipend"
+                  style={{ minHeight: 74 }}
+                />
+              </div>
+            </div>
+
+            <div className="post-toggles-row">
+              <label className="filter-checkbox">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                />
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Sparkles size={14} style={{ color: 'var(--blue-700)' }} /> Mark as Featured Role
+                </span>
+              </label>
+              <label className="filter-checkbox">
+                <input
+                  type="checkbox"
+                  checked={urgent}
+                  onChange={(e) => setUrgent(e.target.checked)}
+                />
+                <span>Flag as Urgent Hire</span>
+              </label>
+            </div>
+
+            {error && (
+              <div className="login-error-box" role="alert">
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{error}</span>
+              </div>
+            )}
           </div>
 
           <div className="modal-footer">
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
-              <Plus size={16} /> Publish Listing
+            <button type="submit" className="btn btn-primary btn-lg">
+              <Plus size={16} /> Publish Job Listing
             </button>
           </div>
         </form>
