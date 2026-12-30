@@ -11,6 +11,7 @@ import {
   MapPin,
   Phone,
   Plus,
+  Save,
   Search,
   Sparkles,
   Trash2,
@@ -20,8 +21,16 @@ import {
   XCircle,
 } from 'lucide-react';
 import { formatPostedTime, formatSalaryRange } from '../data/jobs';
-import type { Application, ApplicationStatus, Company, Job } from '../types/job';
+import type {
+  Application,
+  ApplicationStatus,
+  Company,
+  Job,
+  SeekerProfile,
+  StoredResume,
+} from '../types/job';
 import type { AuthUser } from './AuthModal';
+import { CandidateDetailModal } from './CandidateDetailModal';
 import {
   ALL_APPLICATION_STATUSES,
   getStatusBadgeClass,
@@ -33,11 +42,15 @@ interface EmployerDashboardProps {
   customJobIds: Set<string>;
   companies: Company[];
   applications: Application[];
+  seekerProfile: SeekerProfile;
+  savedResume: StoredResume | null;
   onOpenPostJob: () => void;
   onInspectJob: (jobId: string) => void;
   onDeleteJob: (jobId: string) => void;
   onUpdateApplicationStatus: (applicationId: string, status: ApplicationStatus) => void;
+  onSaveRecruiterNote: (applicationId: string, note: string) => void;
   onSeedApplicants: () => void;
+  onToast: (msg: string) => void;
 }
 
 type EmployerTab = 'postings' | 'applicants';
@@ -48,17 +61,33 @@ export function EmployerDashboard({
   customJobIds,
   companies,
   applications,
+  seekerProfile,
+  savedResume,
   onOpenPostJob,
   onInspectJob,
   onDeleteJob,
   onUpdateApplicationStatus,
+  onSaveRecruiterNote,
   onSeedApplicants,
+  onToast,
 }: EmployerDashboardProps) {
   const [section, setSection] = useState<EmployerTab>('postings');
   const [jobSearch, setJobSearch] = useState('');
   const [applicantSearch, setApplicantSearch] = useState('');
   const [selectedJobFilter, setSelectedJobFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | ApplicationStatus>('all');
+  const [reviewState, setReviewState] = useState<{
+    applicationId: string;
+    tab: 'profile' | 'resume' | 'application';
+  } | null>(null);
+
+  const reviewedApplication = useMemo(
+    () =>
+      reviewState
+        ? applications.find((a) => a.id === reviewState.applicationId) ?? null
+        : null,
+    [applications, reviewState]
+  );
 
   const getCompany = (companyId: string) =>
     companies.find((c) => c.id === companyId) ?? companies[0];
@@ -466,10 +495,23 @@ export function EmployerDashboard({
                             </div>
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                                <h3 className="job-title">{app.fullName}</h3>
+                                <button
+                                  type="button"
+                                  className="saved-job-title-btn"
+                                  onClick={() =>
+                                    setReviewState({ applicationId: app.id, tab: 'profile' })
+                                  }
+                                >
+                                  {app.fullName}
+                                </button>
                                 <span className={getStatusBadgeClass(app.status)}>
                                   {app.status}
                                 </span>
+                                {app.recruiterNote && (
+                                  <span className="badge badge-blue" title="Has recruiter evaluation note">
+                                    <Save size={11} /> Note saved
+                                  </span>
+                                )}
                               </div>
                               <div className="job-company-row">
                                 <span>
@@ -482,6 +524,24 @@ export function EmployerDashboard({
                           </div>
 
                           <div className="emp-decision-actions">
+                            <button
+                              type="button"
+                              className="btn btn-soft btn-sm"
+                              onClick={() =>
+                                setReviewState({ applicationId: app.id, tab: 'profile' })
+                              }
+                            >
+                              <Eye size={14} /> Profile
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() =>
+                                setReviewState({ applicationId: app.id, tab: 'resume' })
+                              }
+                            >
+                              <FileText size={14} /> Resume
+                            </button>
                             <button
                               type="button"
                               className={`btn btn-sm ${app.status === 'Shortlisted' ? 'btn-soft' : 'btn-secondary'}`}
@@ -540,6 +600,25 @@ export function EmployerDashboard({
             </>
           )}
         </div>
+      )}
+
+      {reviewedApplication && reviewState && (
+        <CandidateDetailModal
+          application={reviewedApplication}
+          job={getJob(reviewedApplication.jobId)}
+          company={
+            getJob(reviewedApplication.jobId)
+              ? getCompany(getJob(reviewedApplication.jobId)!.companyId)
+              : undefined
+          }
+          seekerProfile={seekerProfile}
+          savedResume={savedResume}
+          initialTab={reviewState.tab}
+          onClose={() => setReviewState(null)}
+          onUpdateStatus={onUpdateApplicationStatus}
+          onSaveRecruiterNote={onSaveRecruiterNote}
+          onToast={onToast}
+        />
       )}
     </section>
   );

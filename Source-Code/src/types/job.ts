@@ -74,6 +74,7 @@ export interface Application {
   resumeName: string;
   resumeSizeLabel?: string;
   coverNote: string;
+  recruiterNote?: string;
   appliedAt: string;
   status: ApplicationStatus;
 }

@@ -83,6 +83,13 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Rich Job Posting Builder** (`src/components/PostJobModal.tsx`) — 5-section employer posting modal with **Location** autocomplete, **Salary Range** with live published-band preview card, interactive **Required Skills** chip builder (Enter/comma + quick-add suggestions), interactive **Requirements** list builder (add/remove individual bullets), optional **Responsibilities & Benefits** fields, and **Featured / Urgent Hire** flags.
 
+## Features (Phase 19)
+
+- **Employer Candidate Review Modal** (`src/components/CandidateDetailModal.tsx`) — lets employers click any applicant (or the **Profile** / **Resume** buttons) inside `EmployerDashboard` to inspect:
+  - **Candidate Profile:** photo/avatar, headline, contact links, summary, skills, work experience timeline, and education history.
+  - **Resume Preview:** inline PDF viewer (when file bytes are stored locally) plus structured metadata fallback and one-click **Download**.
+  - **Application Details:** role summary, salary band, visual hiring-stage stepper, cover note, **Shortlist / Select / Reject** decision controls, and private **Recruiter Evaluation Notes** persisted per application in `localStorage`.
+
 ## Getting Started
 
 ```powershell

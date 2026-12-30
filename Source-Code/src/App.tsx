@@ -526,6 +526,17 @@ export default function App() {
     showToast(`Application status updated to ${status}`);
   };
 
+  const handleSaveRecruiterNote = (applicationId: string, recruiterNote: string) => {
+    setApplications((prev) =>
+      prev.map((app) =>
+        app.id === applicationId
+          ? { ...app, recruiterNote: recruiterNote || undefined }
+          : app
+      )
+    );
+    showToast(recruiterNote ? 'Recruiter evaluation note saved' : 'Recruiter note cleared');
+  };
+
   const handleSeedSampleApplications = () => {
     const applicantName = user?.name || seekerProfile.fullName;
     const applicantEmail = user?.email || seekerProfile.email;
@@ -841,11 +852,15 @@ export default function App() {
               customJobIds={customJobIds}
               companies={COMPANIES}
               applications={applications}
+              seekerProfile={seekerProfile}
+              savedResume={savedResume}
               onOpenPostJob={() => setPostJobOpen(true)}
               onInspectJob={(jobId) => openFullJobPage(jobId)}
               onDeleteJob={handleDeleteJob}
               onUpdateApplicationStatus={handleUpdateApplicationStatus}
+              onSaveRecruiterNote={handleSaveRecruiterNote}
               onSeedApplicants={handleSeedSampleApplications}
+              onToast={showToast}
             />
           )}
 
