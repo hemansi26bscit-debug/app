@@ -17,7 +17,7 @@ interface HeroSearchProps {
   onQuickSearch: (term: string) => void;
 }
 
-const POPULAR_SEARCHES = ['React', 'Remote', 'AI', 'Product Manager', 'Design', 'Fintech'];
+const POPULAR_SEARCHES = ['IT', 'Banking', 'Marketing', 'Engineering', 'Healthcare', 'Remote'];
 
 export function HeroSearch({
   keyword,

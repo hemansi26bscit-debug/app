@@ -2382,6 +2382,122 @@ a {
   }
 }
 
+/* ==================== CATEGORY SHOWCASE ==================== */
+.category-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.category-section.compact {
+  margin-bottom: 22px;
+}
+
+.category-section-head h2 {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.category-section-head p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.category-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  text-align: left;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  transition: all 0.18s ease;
+}
+
+.category-card:hover {
+  border-color: var(--blue-400);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.category-card.active {
+  border-color: var(--blue-700);
+  background: var(--blue-50);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
+}
+
+.category-icon-well {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  border: 1px solid var(--blue-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.category-card.active .category-icon-well,
+.category-card:hover .category-icon-well {
+  background: linear-gradient(135deg, var(--blue-700), var(--blue-600));
+  color: var(--white);
+  border-color: transparent;
+}
+
+.category-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.category-card-body strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy-900);
+  line-height: 1.2;
+}
+
+.category-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.category-count {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue-700);
+}
+
+@media (max-width: 1080px) {
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .category-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;

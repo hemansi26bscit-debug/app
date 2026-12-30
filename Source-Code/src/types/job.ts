@@ -5,12 +5,14 @@ export type EmploymentType = 'Full-time' | 'Contract' | 'Internship' | 'Part-tim
 export type ExperienceLevel = 'Entry' | 'Mid-level' | 'Senior' | 'Lead';
 
 export type JobCategory =
+  | 'IT'
+  | 'Banking'
+  | 'Marketing'
   | 'Engineering'
-  | 'Product'
+  | 'Healthcare'
   | 'Design'
-  | 'Data & AI'
-  | 'Finance'
-  | 'Marketing';
+  | 'Product'
+  | 'Data & AI';
 
 export interface Company {
   id: string;

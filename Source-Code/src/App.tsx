@@ -11,6 +11,7 @@ import {
 import { ApplyModal } from './components/ApplyModal';
 import { ApplicationsView } from './components/ApplicationsView';
 import { AuthModal, type AuthMode, type AuthUser } from './components/AuthModal';
+import { CategoryShowcase } from './components/CategoryShowcase';
 import { CompaniesView } from './components/CompaniesView';
 import { FilterSidebar } from './components/FilterSidebar';
 import { Footer } from './components/Footer';
@@ -31,6 +32,7 @@ import type {
   Application,
   FilterState,
   Job,
+  JobCategory,
   UserMode,
 } from './types/job';
 
@@ -363,6 +365,18 @@ export default function App() {
     if (board) board.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleToggleCategory = (category: JobCategory) => {
+    setFilters((prev) => ({
+      ...prev,
+      categories: prev.categories.includes(category)
+        ? prev.categories.filter((c) => c !== category)
+        : [category],
+    }));
+    setActiveTab('jobs');
+    const board = document.getElementById('job-results');
+    if (board) board.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const handleFilterByCompany = (companyId: string) => {
     setActiveTab('jobs');
     setFilters({ ...DEFAULT_FILTERS, companyId });
@@ -525,6 +539,11 @@ export default function App() {
                 setActiveTab('jobs');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onSelectCategory={(category) => {
+                setFilters({ ...DEFAULT_FILTERS, categories: [category] });
+                setActiveTab('jobs');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onNavigateTab={(tab) => {
                 setActiveTab(tab);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -539,6 +558,17 @@ export default function App() {
 
           {(activeTab === 'jobs' || activeTab === 'saved') && (
             <>
+              {activeTab === 'jobs' && (
+                <CategoryShowcase
+                  jobs={allJobs}
+                  activeCategories={filters.categories}
+                  onSelectCategory={handleToggleCategory}
+                  compact
+                  title="Browse Categories"
+                  subtitle="Click any industry to filter open roles instantly."
+                />
+              )}
+
               {activeTab === 'saved' && (
                 <div className="section-header">
                   <div>

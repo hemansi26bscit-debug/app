@@ -24,7 +24,7 @@ interface PostJobModalProps {
 export function PostJobModal({ companies, onClose, onCreate }: PostJobModalProps) {
   const [title, setTitle] = useState('');
   const [companyId, setCompanyId] = useState(companies[0]?.id ?? '');
-  const [category, setCategory] = useState<JobCategory>('Engineering');
+  const [category, setCategory] = useState<JobCategory>('IT');
   const [location, setLocation] = useState('Remote (US)');
   const [workMode, setWorkMode] = useState<WorkMode>('Remote');
   const [employmentType, setEmploymentType] = useState<EmploymentType>('Full-time');

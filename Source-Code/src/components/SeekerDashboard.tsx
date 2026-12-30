@@ -17,8 +17,9 @@ import {
   X,
 } from 'lucide-react';
 import { formatPostedTime, formatSalaryRange } from '../data/jobs';
-import type { ActiveTab, Application, Company, Job } from '../types/job';
+import type { ActiveTab, Application, Company, Job, JobCategory } from '../types/job';
 import type { AuthUser } from './AuthModal';
+import { CategoryShowcase } from './CategoryShowcase';
 
 interface SeekerDashboardProps {
   user: AuthUser | null;
@@ -30,13 +31,14 @@ interface SeekerDashboardProps {
   onQuickApply: (job: Job) => void;
   onInspectJob: (jobId: string) => void;
   onSearchAllJobs: (query: string, location: string) => void;
+  onSelectCategory: (category: JobCategory) => void;
   onNavigateTab: (tab: ActiveTab) => void;
   onOpenOtp: () => void;
 }
 
 type RecFilter = 'all' | 'remote' | 'high-pay' | 'unapplied';
 
-const QUICK_TERMS = ['React', 'Remote', 'AI', 'Product', 'Design', 'Finance'];
+const QUICK_TERMS = ['IT', 'Banking', 'Marketing', 'Engineering', 'Healthcare', 'Remote'];
 
 function computeMatchScore(job: Job, user: AuthUser | null): {
   score: number;
@@ -91,6 +93,7 @@ export function SeekerDashboard({
   onQuickApply,
   onInspectJob,
   onSearchAllJobs,
+  onSelectCategory,
   onNavigateTab,
   onOpenOtp,
 }: SeekerDashboardProps) {
@@ -337,6 +340,15 @@ export function SeekerDashboard({
           </div>
         </div>
       </div>
+
+      {/* Browse by industry category */}
+      <CategoryShowcase
+        jobs={jobs}
+        activeCategories={[]}
+        onSelectCategory={onSelectCategory}
+        title="Browse by Category"
+        subtitle="Explore verified roles in IT, Banking, Marketing, Engineering, Healthcare, and more."
+      />
 
       {/* Main 2-column dashboard body */}
       <div className="dash-main-grid">
