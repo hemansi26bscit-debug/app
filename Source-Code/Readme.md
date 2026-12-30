@@ -39,6 +39,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Modern Job Seeker Dashboard** (`src/components/SeekerDashboard.tsx`) — default landing workspace for candidates with a sapphire gradient hero banner, integrated role/location search bar, trending quick pills, 4 live KPI metric cards (Recommended Matches, Saved Roles, Applications Sent, Profile Strength %), smart match-score ranking highlighting overlapping skills, recommendation filter pills (`All Matches`, `Remote Only`, `$150k+ Salary`, `Ready to Apply`), Quick Apply & Details actions, Profile Readiness checklist, Recent Applications snapshot, and Quick Actions sidebar.
 
+## Features (Phase 8)
+
+- **3-Field Job Search Page** (`src/components/HeroSearch.tsx`) — independent **Keyword**, **Company**, and **Location** search fields with live autocomplete suggestions (`datalist`), keyboard shortcut (`/` to focus keyword, `Esc` to clear), clear buttons on every field, and removable active search chips directly above the results list.
+
 ## Getting Started
 
 ```powershell

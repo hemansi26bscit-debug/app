@@ -66,6 +66,7 @@ export interface Application {
 
 export interface FilterState {
   search: string;
+  companyQuery: string;
   location: string;
   categories: JobCategory[];
   workModes: WorkMode[];

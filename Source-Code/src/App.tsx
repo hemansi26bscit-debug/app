@@ -43,6 +43,7 @@ const STORAGE_KEYS = {
 
 const DEFAULT_FILTERS: FilterState = {
   search: '',
+  companyQuery: '',
   location: '',
   categories: [],
   workModes: [],
@@ -216,11 +217,18 @@ export default function App() {
     if (filters.minSalary > 0) count += 1;
     if (filters.verifiedOnly) count += 1;
     if (filters.companyId) count += 1;
+    if (filters.companyQuery.trim()) count += 1;
     return count;
   }, [filters]);
 
+  const uniqueLocations = useMemo(
+    () => Array.from(new Set(allJobs.map((j) => j.location))).sort(),
+    [allJobs]
+  );
+
   const filteredJobs = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
+    const companyFilter = filters.companyQuery.trim().toLowerCase();
     const loc = filters.location.trim().toLowerCase();
 
     const matches = allJobs.filter((job) => {
@@ -231,6 +239,10 @@ export default function App() {
       const company = getCompany(job.companyId);
 
       if (filters.companyId && job.companyId !== filters.companyId) return false;
+      if (companyFilter) {
+        const companyHay = `${company.name} ${company.industry}`.toLowerCase();
+        if (!companyHay.includes(companyFilter)) return false;
+      }
       if (filters.verifiedOnly && !company.verified) return false;
       if (filters.categories.length && !filters.categories.includes(job.category)) {
         return false;
@@ -257,6 +269,7 @@ export default function App() {
       if (query) {
         const haystack = [
           job.title,
+          job.summary,
           company.name,
           job.category,
           job.workMode,
@@ -450,12 +463,18 @@ export default function App() {
 
       {activeTab === 'jobs' && (
         <HeroSearch
-          search={filters.search}
+          keyword={filters.search}
+          companyQuery={filters.companyQuery}
           location={filters.location}
+          companies={COMPANIES}
+          locations={uniqueLocations}
           totalJobs={allJobs.length}
           verifiedCompaniesCount={verifiedCompaniesCount}
           remoteCount={remoteCount}
-          onSearchChange={(val) => setFilters((prev) => ({ ...prev, search: val }))}
+          onKeywordChange={(val) => setFilters((prev) => ({ ...prev, search: val }))}
+          onCompanyQueryChange={(val) =>
+            setFilters((prev) => ({ ...prev, companyQuery: val, companyId: null }))
+          }
           onLocationChange={(val) => setFilters((prev) => ({ ...prev, location: val }))}
           onQuickSearch={handleQuickSearch}
         />
@@ -542,7 +561,7 @@ export default function App() {
                   />
                 )}
 
-                <div>
+                <div id="job-results">
                   {activeCompany && (
                     <div className="active-company-banner">
                       <span>
@@ -555,6 +574,55 @@ export default function App() {
                         onClick={() => setFilters((prev) => ({ ...prev, companyId: null }))}
                       >
                         <X size={13} /> Clear
+                      </button>
+                    </div>
+                  )}
+
+                  {(filters.search.trim() || filters.companyQuery.trim() || filters.location.trim()) && (
+                    <div className="active-search-chips" aria-label="Active search criteria">
+                      {filters.search.trim() && (
+                        <button
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() => setFilters((prev) => ({ ...prev, search: '' }))}
+                        >
+                          <span>Keyword: <strong>{filters.search.trim()}</strong></span>
+                          <X size={13} />
+                        </button>
+                      )}
+                      {filters.companyQuery.trim() && (
+                        <button
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() => setFilters((prev) => ({ ...prev, companyQuery: '' }))}
+                        >
+                          <span>Company: <strong>{filters.companyQuery.trim()}</strong></span>
+                          <X size={13} />
+                        </button>
+                      )}
+                      {filters.location.trim() && (
+                        <button
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() => setFilters((prev) => ({ ...prev, location: '' }))}
+                        >
+                          <span>Location: <strong>{filters.location.trim()}</strong></span>
+                          <X size={13} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="reset-btn"
+                        onClick={() =>
+                          setFilters((prev) => ({
+                            ...prev,
+                            search: '',
+                            companyQuery: '',
+                            location: '',
+                          }))
+                        }
+                      >
+                        Clear search
                       </button>
                     </div>
                   )}

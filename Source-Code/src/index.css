@@ -2301,6 +2301,87 @@ a {
   }
 }
 
+/* ==================== 3-FIELD SEARCH & ACTIVE CHIPS ==================== */
+.hero-content-wide {
+  max-width: 1080px;
+}
+
+.search-bar-triple {
+  grid-template-columns: 1.25fr 1fr 1fr auto;
+}
+
+.search-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.active-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.search-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  color: var(--blue-800);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-200);
+  border-radius: var(--radius-full);
+  transition: all 0.15s ease;
+}
+
+.search-active-chip:hover {
+  background: var(--blue-100);
+}
+
+@media (max-width: 980px) {
+  .search-bar-triple {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-bar-triple .btn-primary {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar-triple .search-field:nth-child(3) {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 640px) {
+  .search-bar-triple {
+    grid-template-columns: 1fr;
+  }
+
+  .search-bar-triple .search-field.divider {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .search-kbd {
+    display: none;
+  }
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;
