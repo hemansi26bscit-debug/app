@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+build/
+**/build/
+
+# Logs & local env
+*.log
+.env
+.env.local
+.env.*.local
+
+# Windows / IDE / OS
+.DS_Store
+Thumbs.db
+*.exe
+setup/keylogger/Windows/logs/*
+!setup/keylogger/Windows/logs/.gitkeep
+
+# Flutter / Android local artifacts
+android/local.properties
+.dart_tool/

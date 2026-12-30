@@ -1,0 +1,539 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Bookmark,
+  Briefcase,
+  CheckCircle2,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import { ApplyModal } from './components/ApplyModal';
+import { ApplicationsView } from './components/ApplicationsView';
+import { CompaniesView } from './components/CompaniesView';
+import { FilterSidebar } from './components/FilterSidebar';
+import { Footer } from './components/Footer';
+import { HeroSearch } from './components/HeroSearch';
+import { JobCard } from './components/JobCard';
+import { JobDetailPanel } from './components/JobDetailPanel';
+import { Navbar } from './components/Navbar';
+import { PostJobModal } from './components/PostJobModal';
+import { COMPANIES, INITIAL_JOBS } from './data/jobs';
+import type {
+  ActiveTab,
+  Application,
+  FilterState,
+  Job,
+  UserMode,
+} from './types/job';
+
+const STORAGE_KEYS = {
+  jobs: 'jobora_custom_jobs_v1',
+  saved: 'jobora_saved_jobs_v1',
+  applications: 'jobora_applications_v1',
+};
+
+const DEFAULT_FILTERS: FilterState = {
+  search: '',
+  location: '',
+  categories: [],
+  workModes: [],
+  experienceLevels: [],
+  employmentTypes: [],
+  minSalary: 0,
+  verifiedOnly: false,
+  companyId: null,
+  sortBy: 'recommended',
+};
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [customJobs, setCustomJobs] = useState<Job[]>(() =>
+    readStorage<Job[]>(STORAGE_KEYS.jobs, [])
+  );
+  const [savedIds, setSavedIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.saved, ['job-01'])
+  );
+  const [applications, setApplications] = useState<Application[]>(() =>
+    readStorage<Application[]>(STORAGE_KEYS.applications, [])
+  );
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>('jobs');
+  const [userMode, setUserMode] = useState<UserMode>('candidate');
+  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(INITIAL_JOBS[0].id);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
+  const [postJobOpen, setPostJobOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const allJobs = useMemo(() => [...customJobs, ...INITIAL_JOBS], [customJobs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.jobs, JSON.stringify(customJobs));
+    } catch {
+      // ignore storage errors
+    }
+  }, [customJobs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(savedIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.applications, JSON.stringify(applications));
+    } catch {
+      // ignore storage errors
+    }
+  }, [applications]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const showToast = (msg: string) => setToast(msg);
+
+  const getCompany = (companyId: string) =>
+    COMPANIES.find((c) => c.id === companyId) ?? COMPANIES[0];
+
+  const appliedJobIds = useMemo(
+    () => new Set(applications.map((a) => a.jobId)),
+    [applications]
+  );
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.categories.length) count += filters.categories.length;
+    if (filters.workModes.length) count += filters.workModes.length;
+    if (filters.experienceLevels.length) count += filters.experienceLevels.length;
+    if (filters.employmentTypes.length) count += filters.employmentTypes.length;
+    if (filters.minSalary > 0) count += 1;
+    if (filters.verifiedOnly) count += 1;
+    if (filters.companyId) count += 1;
+    return count;
+  }, [filters]);
+
+  const filteredJobs = useMemo(() => {
+    const query = filters.search.trim().toLowerCase();
+    const loc = filters.location.trim().toLowerCase();
+
+    const matches = allJobs.filter((job) => {
+      if (activeTab === 'saved' && !savedIds.includes(job.id)) {
+        return false;
+      }
+
+      const company = getCompany(job.companyId);
+
+      if (filters.companyId && job.companyId !== filters.companyId) return false;
+      if (filters.verifiedOnly && !company.verified) return false;
+      if (filters.categories.length && !filters.categories.includes(job.category)) {
+        return false;
+      }
+      if (filters.workModes.length && !filters.workModes.includes(job.workMode)) {
+        return false;
+      }
+      if (
+        filters.experienceLevels.length &&
+        !filters.experienceLevels.includes(job.experienceLevel)
+      ) {
+        return false;
+      }
+      if (
+        filters.employmentTypes.length &&
+        !filters.employmentTypes.includes(job.employmentType)
+      ) {
+        return false;
+      }
+      if (filters.minSalary > 0 && job.salaryMax < filters.minSalary) {
+        return false;
+      }
+
+      if (query) {
+        const haystack = [
+          job.title,
+          company.name,
+          job.category,
+          job.workMode,
+          ...job.skills,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+
+      if (loc) {
+        const locHaystack = `${job.location} ${job.workMode}`.toLowerCase();
+        if (!locHaystack.includes(loc)) return false;
+      }
+
+      return true;
+    });
+
+    const sorted = [...matches];
+    if (filters.sortBy === 'newest') {
+      sorted.sort((a, b) => a.postedDaysAgo - b.postedDaysAgo);
+    } else if (filters.sortBy === 'salary-high') {
+      sorted.sort((a, b) => b.salaryMax - a.salaryMax);
+    } else {
+      sorted.sort((a, b) => {
+        const scoreA = (a.featured ? 10 : 0) - a.postedDaysAgo;
+        const scoreB = (b.featured ? 10 : 0) - b.postedDaysAgo;
+        return scoreB - scoreA;
+      });
+    }
+    return sorted;
+  }, [allJobs, activeTab, savedIds, filters]);
+
+  const selectedJob = useMemo(() => {
+    const found = filteredJobs.find((j) => j.id === selectedJobId);
+    return found ?? filteredJobs[0] ?? null;
+  }, [filteredJobs, selectedJobId]);
+
+  const selectedCompany = selectedJob ? getCompany(selectedJob.companyId) : null;
+
+  const handleToggleSave = (jobId: string) => {
+    setSavedIds((prev) => {
+      const exists = prev.includes(jobId);
+      showToast(exists ? 'Removed from saved jobs' : 'Saved to your shortlist');
+      return exists ? prev.filter((id) => id !== jobId) : [...prev, jobId];
+    });
+  };
+
+  const handleSubmitApplication = (
+    payload: Omit<Application, 'id' | 'appliedAt' | 'status'>
+  ) => {
+    const newApp: Application = {
+      ...payload,
+      id: `app-${Date.now()}`,
+      appliedAt: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+      status: 'Submitted',
+    };
+    setApplications((prev) => [newApp, ...prev]);
+    showToast('Application submitted successfully');
+  };
+
+  const handleWithdrawApplication = (applicationId: string) => {
+    setApplications((prev) => prev.filter((a) => a.id !== applicationId));
+    showToast('Application withdrawn');
+  };
+
+  const handleCreateJob = (job: Job) => {
+    setCustomJobs((prev) => [job, ...prev]);
+    setPostJobOpen(false);
+    setActiveTab('jobs');
+    setFilters(DEFAULT_FILTERS);
+    setSelectedJobId(job.id);
+    showToast(`Published "${job.title}" to JOBORA`);
+  };
+
+  const handleQuickSearch = (term: string) => {
+    if (term === 'Remote') {
+      setFilters((prev) => ({
+        ...prev,
+        workModes: prev.workModes.includes('Remote') ? prev.workModes : ['Remote'],
+      }));
+    } else {
+      setFilters((prev) => ({ ...prev, search: term }));
+    }
+    setActiveTab('jobs');
+    const board = document.getElementById('job-board');
+    if (board) board.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleFilterByCompany = (companyId: string) => {
+    setActiveTab('jobs');
+    setFilters({ ...DEFAULT_FILTERS, companyId });
+    setMobileDetailOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const verifiedCompaniesCount = COMPANIES.filter((c) => c.verified).length;
+  const remoteCount = allJobs.filter((j) => j.workMode === 'Remote').length;
+  const activeCompany = filters.companyId ? getCompany(filters.companyId) : null;
+
+  return (
+    <div className="app-shell">
+      <Navbar
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          setActiveTab(tab);
+          setMobileDetailOpen(false);
+        }}
+        userMode={userMode}
+        onUserModeChange={(mode) => {
+          setUserMode(mode);
+          showToast(
+            mode === 'recruiter'
+              ? 'Switched to Recruiter workspace'
+              : 'Switched to Candidate workspace'
+          );
+        }}
+        savedCount={savedIds.length}
+        applicationsCount={applications.length}
+        onOpenPostJob={() => setPostJobOpen(true)}
+      />
+
+      {activeTab === 'jobs' && (
+        <HeroSearch
+          search={filters.search}
+          location={filters.location}
+          totalJobs={allJobs.length}
+          verifiedCompaniesCount={verifiedCompaniesCount}
+          remoteCount={remoteCount}
+          onSearchChange={(val) => setFilters((prev) => ({ ...prev, search: val }))}
+          onLocationChange={(val) => setFilters((prev) => ({ ...prev, location: val }))}
+          onQuickSearch={handleQuickSearch}
+        />
+      )}
+
+      <main id="job-board" className="main-content">
+        <div className="container">
+          {userMode === 'recruiter' && (activeTab === 'jobs' || activeTab === 'companies') && (
+            <div className="recruiter-banner">
+              <div className="recruiter-banner-text">
+                <div className="recruiter-banner-icon">
+                  <Briefcase size={20} />
+                </div>
+                <div>
+                  <h3>Recruiter Hiring Console</h3>
+                  <p>
+                    Reach verified candidates with transparent salary bands. New listings go live instantly.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPostJobOpen(true)}
+              >
+                <Plus size={16} /> Publish New Role
+              </button>
+            </div>
+          )}
+
+          {(activeTab === 'jobs' || activeTab === 'saved') && (
+            <>
+              {activeTab === 'saved' && (
+                <div className="section-header">
+                  <div>
+                    <h2>Saved Roles</h2>
+                    <p>Shortlisted opportunities ready whenever you want to apply.</p>
+                  </div>
+                </div>
+              )}
+
+              <div
+                className={`board-layout ${activeTab === 'saved' ? 'no-sidebar' : ''}`}
+              >
+                {activeTab === 'jobs' && (
+                  <FilterSidebar
+                    filters={filters}
+                    mobileOpen={mobileFiltersOpen}
+                    onChange={setFilters}
+                    onReset={() => setFilters(DEFAULT_FILTERS)}
+                    activeFilterCount={activeFilterCount}
+                  />
+                )}
+
+                <div>
+                  {activeCompany && (
+                    <div className="active-company-banner">
+                      <span>
+                        Showing open roles at <strong>{activeCompany.name}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        className="reset-btn"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        onClick={() => setFilters((prev) => ({ ...prev, companyId: null }))}
+                      >
+                        <X size={13} /> Clear
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="results-toolbar">
+                    <div className="results-summary">
+                      Showing <strong className="tabular">{filteredJobs.length}</strong>{' '}
+                      {filteredJobs.length === 1 ? 'role' : 'roles'}
+                      {filters.search && (
+                        <>
+                          {' '}
+                          for <strong>“{filters.search}”</strong>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="toolbar-right">
+                      {activeTab === 'jobs' && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm mobile-filter-btn"
+                          onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                        >
+                          <SlidersHorizontal size={14} />
+                          Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                        </button>
+                      )}
+                      <select
+                        className="sort-select"
+                        value={filters.sortBy}
+                        aria-label="Sort jobs"
+                        onChange={(e) =>
+                          setFilters((prev) => ({
+                            ...prev,
+                            sortBy: e.target.value as FilterState['sortBy'],
+                          }))
+                        }
+                      >
+                        <option value="recommended">Sort: Recommended</option>
+                        <option value="newest">Sort: Most Recent</option>
+                        <option value="salary-high">Sort: Highest Salary</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {filteredJobs.length === 0 ? (
+                    <div className="empty-state">
+                      <div className="empty-icon">
+                        {activeTab === 'saved' ? (
+                          <Bookmark size={26} />
+                        ) : (
+                          <Search size={26} />
+                        )}
+                      </div>
+                      <h3>
+                        {activeTab === 'saved'
+                          ? 'No saved roles yet'
+                          : 'No matching roles found'}
+                      </h3>
+                      <p>
+                        {activeTab === 'saved'
+                          ? 'Bookmark roles while browsing to compare compensation and apply later.'
+                          : 'Try broadening your search terms, clearing filters, or switching work modes.'}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => {
+                          if (activeTab === 'saved') {
+                            setActiveTab('jobs');
+                          } else {
+                            setFilters(DEFAULT_FILTERS);
+                          }
+                        }}
+                      >
+                        {activeTab === 'saved' ? 'Discover Jobs' : 'Reset Filters'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="job-list">
+                      {filteredJobs.map((job) => (
+                        <JobCard
+                          key={job.id}
+                          job={job}
+                          company={getCompany(job.companyId)}
+                          selected={selectedJob?.id === job.id}
+                          saved={savedIds.includes(job.id)}
+                          applied={appliedJobIds.has(job.id)}
+                          onSelect={() => {
+                            setSelectedJobId(job.id);
+                            setMobileDetailOpen(true);
+                          }}
+                          onToggleSave={() => handleToggleSave(job.id)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <JobDetailPanel
+                  job={selectedJob}
+                  company={selectedCompany}
+                  saved={selectedJob ? savedIds.includes(selectedJob.id) : false}
+                  applied={selectedJob ? appliedJobIds.has(selectedJob.id) : false}
+                  mobileOpen={mobileDetailOpen}
+                  onCloseMobile={() => setMobileDetailOpen(false)}
+                  onToggleSave={() => selectedJob && handleToggleSave(selectedJob.id)}
+                  onApply={() => selectedJob && setApplyModalJob(selectedJob)}
+                  onFilterByCompany={handleFilterByCompany}
+                />
+              </div>
+            </>
+          )}
+
+          {activeTab === 'companies' && (
+            <CompaniesView
+              companies={COMPANIES}
+              jobs={allJobs}
+              onViewCompanyJobs={handleFilterByCompany}
+            />
+          )}
+
+          {activeTab === 'applications' && (
+            <ApplicationsView
+              applications={applications}
+              jobs={allJobs}
+              companies={COMPANIES}
+              onExploreJobs={() => setActiveTab('jobs')}
+              onWithdraw={handleWithdrawApplication}
+            />
+          )}
+        </div>
+      </main>
+
+      <Footer
+        onTabChange={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenPostJob={() => setPostJobOpen(true)}
+      />
+
+      {applyModalJob && (
+        <ApplyModal
+          job={applyModalJob}
+          company={getCompany(applyModalJob.companyId)}
+          onClose={() => setApplyModalJob(null)}
+          onSubmit={handleSubmitApplication}
+        />
+      )}
+
+      {postJobOpen && (
+        <PostJobModal
+          companies={COMPANIES}
+          onClose={() => setPostJobOpen(false)}
+          onCreate={handleCreateJob}
+        />
+      )}
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <CheckCircle2 size={16} style={{ color: '#60a5fa' }} />
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
+  );
+}

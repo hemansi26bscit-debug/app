@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import {
+  Bookmark,
+  Briefcase,
+  Building2,
+  FileText,
+  Menu,
+  Plus,
+  X,
+} from 'lucide-react';
+import type { ActiveTab, UserMode } from '../types/job';
+
+interface NavbarProps {
+  activeTab: ActiveTab;
+  onTabChange: (tab: ActiveTab) => void;
+  userMode: UserMode;
+  onUserModeChange: (mode: UserMode) => void;
+  savedCount: number;
+  applicationsCount: number;
+  onOpenPostJob: () => void;
+}
+
+export function BrandLogo() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path
+          d="M4 17V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        <path
+          d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"
+          stroke="currentColor"
+          strokeWidth="2.1"
+        />
+        <path
+          d="M4 12h16"
+          stroke="#93C5FD"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+export function Navbar({
+  activeTab,
+  onTabChange,
+  userMode,
+  onUserModeChange,
+  savedCount,
+  applicationsCount,
+  onOpenPostJob,
+}: NavbarProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleNav = (tab: ActiveTab) => {
+    onTabChange(tab);
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <header className="navbar">
+      <div className="container navbar-inner">
+        <button
+          type="button"
+          className="brand"
+          onClick={() => handleNav('jobs')}
+          aria-label="JOBORA home"
+        >
+          <BrandLogo />
+          <span className="brand-text">
+            <span className="brand-name">
+              JOB<span>ORA</span>
+            </span>
+            <span className="brand-tag">Talent Network</span>
+          </span>
+        </button>
+
+        <nav className="nav-links" aria-label="Primary navigation">
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'jobs' ? 'active' : ''}`}
+            onClick={() => handleNav('jobs')}
+          >
+            <Briefcase size={16} />
+            Discover Jobs
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'companies' ? 'active' : ''}`}
+            onClick={() => handleNav('companies')}
+          >
+            <Building2 size={16} />
+            Companies
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'saved' ? 'active' : ''}`}
+            onClick={() => handleNav('saved')}
+          >
+            <Bookmark size={16} />
+            Saved
+            {savedCount > 0 && <span className="nav-badge subtle tabular">{savedCount}</span>}
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'applications' ? 'active' : ''}`}
+            onClick={() => handleNav('applications')}
+          >
+            <FileText size={16} />
+            Applications
+            {applicationsCount > 0 && (
+              <span className="nav-badge tabular">{applicationsCount}</span>
+            )}
+          </button>
+        </nav>
+
+        <div className="nav-actions">
+          <div className="mode-switch" role="group" aria-label="Workspace mode">
+            <button
+              type="button"
+              className={`mode-btn ${userMode === 'candidate' ? 'active' : ''}`}
+              onClick={() => onUserModeChange('candidate')}
+            >
+              Candidate
+            </button>
+            <button
+              type="button"
+              className={`mode-btn ${userMode === 'recruiter' ? 'active' : ''}`}
+              onClick={() => onUserModeChange('recruiter')}
+            >
+              Recruiter
+            </button>
+          </div>
+
+          <button type="button" className="btn btn-primary btn-sm" onClick={onOpenPostJob}>
+            <Plus size={15} />
+            Post a Job
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn mobile-menu-btn"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </div>
+
+      <div className={`mobile-nav ${mobileMenuOpen ? 'open' : ''}`}>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'jobs' ? 'active' : ''}`}
+          onClick={() => handleNav('jobs')}
+        >
+          <Briefcase size={16} /> Discover Jobs
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'companies' ? 'active' : ''}`}
+          onClick={() => handleNav('companies')}
+        >
+          <Building2 size={16} /> Companies
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'saved' ? 'active' : ''}`}
+          onClick={() => handleNav('saved')}
+        >
+          <Bookmark size={16} /> Saved Jobs ({savedCount})
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'applications' ? 'active' : ''}`}
+          onClick={() => handleNav('applications')}
+        >
+          <FileText size={16} /> Applications ({applicationsCount})
+        </button>
+        <div className="mode-switch" style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+          <button
+            type="button"
+            className={`mode-btn ${userMode === 'candidate' ? 'active' : ''}`}
+            onClick={() => onUserModeChange('candidate')}
+          >
+            Candidate
+          </button>
+          <button
+            type="button"
+            className={`mode-btn ${userMode === 'recruiter' ? 'active' : ''}`}
+            onClick={() => onUserModeChange('recruiter')}
+          >
+            Recruiter
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

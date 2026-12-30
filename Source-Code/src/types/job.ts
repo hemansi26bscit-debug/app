@@ -1,0 +1,82 @@
+export type WorkMode = 'Remote' | 'Hybrid' | 'On-site';
+
+export type EmploymentType = 'Full-time' | 'Contract' | 'Internship' | 'Part-time';
+
+export type ExperienceLevel = 'Entry' | 'Mid-level' | 'Senior' | 'Lead';
+
+export type JobCategory =
+  | 'Engineering'
+  | 'Product'
+  | 'Design'
+  | 'Data & AI'
+  | 'Finance'
+  | 'Marketing';
+
+export interface Company {
+  id: string;
+  name: string;
+  initials: string;
+  accentColor: string;
+  accentBg: string;
+  industry: string;
+  size: string;
+  headquarters: string;
+  website: string;
+  description: string;
+  verified: boolean;
+  rating: number;
+}
+
+export interface Job {
+  id: string;
+  title: string;
+  companyId: string;
+  category: JobCategory;
+  location: string;
+  workMode: WorkMode;
+  employmentType: EmploymentType;
+  experienceLevel: ExperienceLevel;
+  salaryMin: number; // Annual USD thousands
+  salaryMax: number; // Annual USD thousands
+  postedDaysAgo: number;
+  featured?: boolean;
+  urgent?: boolean;
+  applicantsCount: number;
+  skills: string[];
+  summary: string;
+  responsibilities: string[];
+  requirements: string[];
+  benefits: string[];
+}
+
+export type ApplicationStatus = 'Submitted' | 'Under Review' | 'Interviewing' | 'Shortlisted';
+
+export interface Application {
+  id: string;
+  jobId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  portfolioUrl: string;
+  resumeName: string;
+  coverNote: string;
+  appliedAt: string;
+  status: ApplicationStatus;
+}
+
+export interface FilterState {
+  search: string;
+  location: string;
+  categories: JobCategory[];
+  workModes: WorkMode[];
+  experienceLevels: ExperienceLevel[];
+  employmentTypes: EmploymentType[];
+  minSalary: number;
+  verifiedOnly: boolean;
+  companyId: string | null;
+  sortBy: 'recommended' | 'newest' | 'salary-high';
+}
+
+export type ActiveTab = 'jobs' | 'saved' | 'applications' | 'companies';
+
+export type UserMode = 'candidate' | 'recruiter';

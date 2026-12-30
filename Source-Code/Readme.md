@@ -1,1 +1,35 @@
-Source-code
+# JOBORA — Job Recruitment Platform
+
+Professional job recruitment web application with a refined blue-and-white theme, built with React, Vite, and TypeScript.
+
+## Features (Phase 1)
+
+- **Premium Blue & White Design System** — crisp white cards, royal blue accents, deep navy headers, `Plus Jakarta Sans` + `Inter` typography, responsive desktop/tablet/mobile layouts.
+- **Discovery & Live Filtering** — search by title, skill, or company; filter by location, department, work mode (Remote/Hybrid/On-site), experience level, employment type, minimum salary, and verified employers.
+- **Split-Pane Job Details** — rich overview, core skills, responsibilities, requirements, benefits, and employer snapshot.
+- **Quick Apply Flow** — validated application modal with resume filename upload and cover note.
+- **Saved Jobs & Applications Tracker** — shortlist roles, track submitted applications, and withdraw anytime (persisted in `localStorage`).
+- **Companies Directory** — browse vetted employers and filter directly into their open roles.
+- **Recruiter Mode & Post a Job** — toggle Recruiter workspace and publish new listings live onto the job board.
+
+## Getting Started
+
+```powershell
+cd Source-Code
+npm.cmd install
+npm.cmd run dev
+```
+
+Build for production:
+
+```powershell
+npm.cmd run build
+```
+
+## Project Structure
+
+- `src/types/job.ts` — TypeScript models for jobs, companies, applications, and filters.
+- `src/data/jobs.ts` — curated employers, open roles, and formatting helpers.
+- `src/components/` — modular UI components (`Navbar`, `HeroSearch`, `FilterSidebar`, `JobCard`, `JobDetailPanel`, `ApplyModal`, `PostJobModal`, `CompaniesView`, `ApplicationsView`, `Footer`).
+- `src/index.css` — design tokens, layout, components, and responsive styles.
+- `src/App.tsx` — state orchestration, filtering, sorting, and `localStorage` persistence.
