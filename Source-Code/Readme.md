@@ -47,17 +47,9 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Industry Categories** (`src/components/CategoryShowcase.tsx`, `src/data/jobs.ts`) — first-class categories led by **IT**, **Banking**, **Marketing**, **Engineering**, and **Healthcare** (plus Product, Design, and Data & AI), backed by 15 curated roles, live open-role counts, dedicated icons, and one-click filtering across both the Job Seeker Dashboard and Discover Jobs search page.
 
-## Features (Phase 7)
+## Features (Phase 10)
 
-- **Modern Job Seeker Dashboard** (`src/components/SeekerDashboard.tsx`) — default landing workspace for candidates with a sapphire gradient hero banner, integrated role/location search bar, trending quick pills, 4 live KPI metric cards (Recommended Matches, Saved Roles, Applications Sent, Profile Strength %), smart match-score ranking highlighting overlapping skills, recommendation filter pills (`All Matches`, `Remote Only`, `$150k+ Salary`, `Ready to Apply`), Quick Apply & Details actions, Profile Readiness checklist, Recent Applications snapshot, and Quick Actions sidebar.
-
-## Features (Phase 8)
-
-- **3-Field Job Search Page** (`src/components/HeroSearch.tsx`) — independent **Keyword**, **Company**, and **Location** search fields with live autocomplete suggestions (`datalist`), keyboard shortcut (`/` to focus keyword, `Esc` to clear), clear buttons on every field, and removable active search chips directly above the results list.
-
-## Features (Phase 9)
-
-- **Industry Categories** (`src/components/CategoryShowcase.tsx`, `src/data/jobs.ts`) — first-class categories led by **IT**, **Banking**, **Marketing**, **Engineering**, and **Healthcare** (plus Product, Design, and Data & AI), backed by 15 curated roles, live open-role counts, dedicated icons, and one-click filtering across both the Job Seeker Dashboard and Discover Jobs search page.
+- **Advanced Filters Panel** (`src/components/FilterSidebar.tsx`) — dedicated filters for **Salary** (preset bands + synchronized min/max sliders), **Location** (dropdown with live counts), **Work Mode**, **Experience**, **Job Type**, and **Category** — each showing live role counts and removable active filter chips above the results list.
 
 ## Getting Started
 

@@ -2498,6 +2498,85 @@ a {
   }
 }
 
+/* ==================== ENHANCED FILTER SIDEBAR CONTROLS ==================== */
+.filter-label-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.filter-select {
+  width: 100%;
+  padding: 9px 11px;
+  font-size: 13.5px;
+  color: var(--navy-900);
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.filter-select:focus {
+  border-color: var(--blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.filter-mini-clear {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--blue-700);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.filter-mini-clear:hover {
+  text-decoration: underline;
+}
+
+.filter-checkbox-between {
+  justify-content: space-between;
+}
+
+.filter-checkbox-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.filter-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+}
+
+.salary-slider-stack {
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.salary-slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+}
+
+.salary-slider-row strong {
+  color: var(--blue-800);
+  font-weight: 700;
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;

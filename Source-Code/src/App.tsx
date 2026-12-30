@@ -52,6 +52,7 @@ const DEFAULT_FILTERS: FilterState = {
   experienceLevels: [],
   employmentTypes: [],
   minSalary: 0,
+  maxSalary: 0,
   verifiedOnly: false,
   companyId: null,
   sortBy: 'recommended',
@@ -216,7 +217,8 @@ export default function App() {
     if (filters.workModes.length) count += filters.workModes.length;
     if (filters.experienceLevels.length) count += filters.experienceLevels.length;
     if (filters.employmentTypes.length) count += filters.employmentTypes.length;
-    if (filters.minSalary > 0) count += 1;
+    if (filters.minSalary > 0 || filters.maxSalary > 0) count += 1;
+    if (filters.location.trim()) count += 1;
     if (filters.verifiedOnly) count += 1;
     if (filters.companyId) count += 1;
     if (filters.companyQuery.trim()) count += 1;
@@ -265,6 +267,9 @@ export default function App() {
         return false;
       }
       if (filters.minSalary > 0 && job.salaryMax < filters.minSalary) {
+        return false;
+      }
+      if (filters.maxSalary > 0 && job.salaryMin > filters.maxSalary) {
         return false;
       }
 
@@ -584,6 +589,8 @@ export default function App() {
                 {activeTab === 'jobs' && (
                   <FilterSidebar
                     filters={filters}
+                    allJobs={allJobs}
+                    locations={uniqueLocations}
                     mobileOpen={mobileFiltersOpen}
                     onChange={setFilters}
                     onReset={() => setFilters(DEFAULT_FILTERS)}
@@ -608,8 +615,17 @@ export default function App() {
                     </div>
                   )}
 
-                  {(filters.search.trim() || filters.companyQuery.trim() || filters.location.trim()) && (
-                    <div className="active-search-chips" aria-label="Active search criteria">
+                  {(filters.search.trim() ||
+                    filters.companyQuery.trim() ||
+                    filters.location.trim() ||
+                    filters.minSalary > 0 ||
+                    filters.maxSalary > 0 ||
+                    filters.workModes.length > 0 ||
+                    filters.experienceLevels.length > 0 ||
+                    filters.employmentTypes.length > 0 ||
+                    filters.categories.length > 0 ||
+                    filters.verifiedOnly) && (
+                    <div className="active-search-chips" aria-label="Active filters">
                       {filters.search.trim() && (
                         <button
                           type="button"
@@ -640,19 +656,107 @@ export default function App() {
                           <X size={13} />
                         </button>
                       )}
+                      {(filters.minSalary > 0 || filters.maxSalary > 0) && (
+                        <button
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() =>
+                            setFilters((prev) => ({ ...prev, minSalary: 0, maxSalary: 0 }))
+                          }
+                        >
+                          <span>
+                            Salary:{' '}
+                            <strong>
+                              {filters.minSalary > 0 && filters.maxSalary > 0
+                                ? `$${filters.minSalary}k–$${filters.maxSalary}k`
+                                : filters.minSalary > 0
+                                  ? `$${filters.minSalary}k+`
+                                  : `Up to $${filters.maxSalary}k`}
+                            </strong>
+                          </span>
+                          <X size={13} />
+                        </button>
+                      )}
+                      {filters.workModes.map((mode) => (
+                        <button
+                          key={`mode-${mode}`}
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() =>
+                            setFilters((prev) => ({
+                              ...prev,
+                              workModes: prev.workModes.filter((m) => m !== mode),
+                            }))
+                          }
+                        >
+                          <span>Mode: <strong>{mode}</strong></span>
+                          <X size={13} />
+                        </button>
+                      ))}
+                      {filters.experienceLevels.map((level) => (
+                        <button
+                          key={`exp-${level}`}
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() =>
+                            setFilters((prev) => ({
+                              ...prev,
+                              experienceLevels: prev.experienceLevels.filter((l) => l !== level),
+                            }))
+                          }
+                        >
+                          <span>Exp: <strong>{level}</strong></span>
+                          <X size={13} />
+                        </button>
+                      ))}
+                      {filters.employmentTypes.map((type) => (
+                        <button
+                          key={`type-${type}`}
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() =>
+                            setFilters((prev) => ({
+                              ...prev,
+                              employmentTypes: prev.employmentTypes.filter((t) => t !== type),
+                            }))
+                          }
+                        >
+                          <span>Type: <strong>{type}</strong></span>
+                          <X size={13} />
+                        </button>
+                      ))}
+                      {filters.categories.map((cat) => (
+                        <button
+                          key={`cat-${cat}`}
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() =>
+                            setFilters((prev) => ({
+                              ...prev,
+                              categories: prev.categories.filter((c) => c !== cat),
+                            }))
+                          }
+                        >
+                          <span>Category: <strong>{cat}</strong></span>
+                          <X size={13} />
+                        </button>
+                      ))}
+                      {filters.verifiedOnly && (
+                        <button
+                          type="button"
+                          className="search-active-chip"
+                          onClick={() => setFilters((prev) => ({ ...prev, verifiedOnly: false }))}
+                        >
+                          <span><strong>Verified Only</strong></span>
+                          <X size={13} />
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="reset-btn"
-                        onClick={() =>
-                          setFilters((prev) => ({
-                            ...prev,
-                            search: '',
-                            companyQuery: '',
-                            location: '',
-                          }))
-                        }
+                        onClick={() => setFilters(DEFAULT_FILTERS)}
                       >
-                        Clear search
+                        Reset all
                       </button>
                     </div>
                   )}

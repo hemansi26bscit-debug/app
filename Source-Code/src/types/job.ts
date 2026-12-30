@@ -75,6 +75,7 @@ export interface FilterState {
   experienceLevels: ExperienceLevel[];
   employmentTypes: EmploymentType[];
   minSalary: number;
+  maxSalary: number;
   verifiedOnly: boolean;
   companyId: string | null;
   sortBy: 'recommended' | 'newest' | 'salary-high';
