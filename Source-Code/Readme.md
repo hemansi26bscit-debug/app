@@ -12,6 +12,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 - **Companies Directory** — browse vetted employers and filter directly into their open roles.
 - **Recruiter Mode & Post a Job** — toggle Recruiter workspace and publish new listings live onto the job board.
 
+## Features (Phase 2)
+
+- **Animated Splash Screen** (`src/components/SplashScreen.tsx`) — deep sapphire-to-royal-blue gradient backdrop, floating ambient light orbs, glassmorphic emblem with SVG stroke-draw logo animation, shimmer sweep, wordmark settle, hairline divider, *"Where ambition meets opportunity."* tagline, live progress bar with cycling status messages, Skip button, Footer **Replay Intro** trigger, and full `prefers-reduced-motion` support.
+
 ## Getting Started
 
 ```powershell

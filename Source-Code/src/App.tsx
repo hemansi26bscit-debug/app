@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   Briefcase,
@@ -18,6 +18,7 @@ import { JobCard } from './components/JobCard';
 import { JobDetailPanel } from './components/JobDetailPanel';
 import { Navbar } from './components/Navbar';
 import { PostJobModal } from './components/PostJobModal';
+import { SplashScreen } from './components/SplashScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
 import type {
   ActiveTab,
@@ -74,7 +75,18 @@ export default function App() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashKey, setSplashKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+
+  const handleSplashComplete = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
+  const handleReplaySplash = () => {
+    setSplashKey((prev) => prev + 1);
+    setShowSplash(true);
+  };
 
   const allJobs = useMemo(() => [...customJobs, ...INITIAL_JOBS], [customJobs]);
 
@@ -273,7 +285,11 @@ export default function App() {
   const activeCompany = filters.companyId ? getCompany(filters.companyId) : null;
 
   return (
-    <div className="app-shell">
+    <>
+      {showSplash && (
+        <SplashScreen key={splashKey} onComplete={handleSplashComplete} />
+      )}
+      <div className={`app-shell ${showSplash ? '' : 'app-reveal'}`}>
       <Navbar
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -509,6 +525,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenPostJob={() => setPostJobOpen(true)}
+        onReplaySplash={handleReplaySplash}
       />
 
       {applyModalJob && (
@@ -534,6 +551,7 @@ export default function App() {
           <span>{toast}</span>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

@@ -4,9 +4,10 @@ import type { ActiveTab } from '../types/job';
 interface FooterProps {
   onTabChange: (tab: ActiveTab) => void;
   onOpenPostJob: () => void;
+  onReplaySplash: () => void;
 }
 
-export function Footer({ onTabChange, onOpenPostJob }: FooterProps) {
+export function Footer({ onTabChange, onOpenPostJob, onReplaySplash }: FooterProps) {
   return (
     <footer className="footer">
       <div className="container">
@@ -36,6 +37,9 @@ export function Footer({ onTabChange, onOpenPostJob }: FooterProps) {
             </button>
             <button type="button" onClick={onOpenPostJob}>
               Post a Job
+            </button>
+            <button type="button" onClick={onReplaySplash}>
+              Replay Intro
             </button>
           </div>
         </div>
