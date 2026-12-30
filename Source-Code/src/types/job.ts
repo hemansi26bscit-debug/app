@@ -51,7 +51,7 @@ export interface Job {
   benefits: string[];
 }
 
-export type ApplicationStatus = 'Submitted' | 'Under Review' | 'Interviewing' | 'Shortlisted';
+export type ApplicationStatus = 'Applied' | 'Shortlisted' | 'Rejected' | 'Selected';
 
 export interface StoredResume {
   name: string;

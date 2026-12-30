@@ -1,70 +1,167 @@
+import { useMemo, useState } from 'react';
 import {
   BadgeCheck,
   Calendar,
+  CheckCircle2,
   FileText,
   Mail,
   MapPin,
+  Search,
+  Sparkles,
   Trash2,
+  X,
+  XCircle,
 } from 'lucide-react';
 import { formatSalaryRange } from '../data/jobs';
-import type { Application, Company, Job } from '../types/job';
+import type { Application, ApplicationStatus, Company, Job } from '../types/job';
+import {
+  ALL_APPLICATION_STATUSES,
+  getStatusBadgeClass,
+  getStatusDescription,
+} from '../utils/applicationStatus';
 
 interface ApplicationsViewProps {
   applications: Application[];
   jobs: Job[];
   companies: Company[];
   onExploreJobs: () => void;
+  onOpenJobDetails: (jobId: string) => void;
+  onUpdateStatus: (applicationId: string, status: ApplicationStatus) => void;
   onWithdraw: (applicationId: string) => void;
+  onSeedSample: () => void;
 }
+
+type StatusFilter = 'all' | ApplicationStatus;
 
 export function ApplicationsView({
   applications,
   jobs,
   companies,
   onExploreJobs,
+  onOpenJobDetails,
+  onUpdateStatus,
   onWithdraw,
+  onSeedSample,
 }: ApplicationsViewProps) {
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [search, setSearch] = useState('');
+
   const getJob = (id: string) => jobs.find((j) => j.id === id);
   const getCompany = (id: string) => companies.find((c) => c.id === id);
 
-  const submittedCount = applications.filter((a) => a.status === 'Submitted').length;
-  const reviewCount = applications.filter((a) => a.status === 'Under Review').length;
+  const counts = useMemo(() => {
+    const map: Record<ApplicationStatus, number> = {
+      Applied: 0,
+      Shortlisted: 0,
+      Selected: 0,
+      Rejected: 0,
+    };
+    applications.forEach((a) => {
+      map[a.status] = (map[a.status] ?? 0) + 1;
+    });
+    return map;
+  }, [applications]);
+
+  const filteredApplications = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return applications.filter((app) => {
+      if (statusFilter !== 'all' && app.status !== statusFilter) return false;
+      if (q) {
+        const job = getJob(app.jobId);
+        const company = job ? getCompany(job.companyId) : undefined;
+        const hay = [
+          job?.title ?? '',
+          company?.name ?? '',
+          app.status,
+          app.resumeName,
+          app.coverNote,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applications, jobs, companies, statusFilter, search]);
 
   return (
-    <section>
+    <section className="apps-page" aria-label="Application status tracker">
       <div className="section-header">
         <div>
           <h2>Applications Tracker</h2>
-          <p>Monitor every role you’ve applied to on JOBORA in one clean workspace.</p>
+          <p>
+            Track every status milestone — <strong>Applied</strong>,{' '}
+            <strong>Shortlisted</strong>, <strong>Rejected</strong>, and{' '}
+            <strong>Selected</strong> — in one clear view.
+          </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={onExploreJobs}>
-          Browse Open Roles
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {applications.length === 0 && (
+            <button type="button" className="btn btn-soft" onClick={onSeedSample}>
+              <Sparkles size={15} /> Load Sample Tracker
+            </button>
+          )}
+          <button type="button" className="btn btn-primary" onClick={onExploreJobs}>
+            Browse Open Roles
+          </button>
+        </div>
       </div>
 
-      <div className="stats-strip">
-        <div className="metric-card">
-          <div className="metric-label">Total Applications</div>
+      {/* 5-card KPI summary strip */}
+      <div className="status-stats-strip">
+        <button
+          type="button"
+          className={`status-metric-card ${statusFilter === 'all' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('all')}
+        >
+          <div className="metric-label">Total</div>
           <div className="metric-value tabular">{applications.length}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Submitted</div>
+        </button>
+
+        <button
+          type="button"
+          className={`status-metric-card ${statusFilter === 'Applied' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('Applied')}
+        >
+          <div className="metric-label">Applied</div>
           <div className="metric-value tabular" style={{ color: 'var(--blue-700)' }}>
-            {submittedCount}
+            {counts.Applied}
           </div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Under Review</div>
-          <div className="metric-value tabular" style={{ color: 'var(--sky-600)' }}>
-            {reviewCount}
+        </button>
+
+        <button
+          type="button"
+          className={`status-metric-card ${statusFilter === 'Shortlisted' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('Shortlisted')}
+        >
+          <div className="metric-label">Shortlisted</div>
+          <div className="metric-value tabular" style={{ color: 'var(--amber-700)' }}>
+            {counts.Shortlisted}
           </div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Response Rate</div>
+        </button>
+
+        <button
+          type="button"
+          className={`status-metric-card ${statusFilter === 'Selected' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('Selected')}
+        >
+          <div className="metric-label">Selected</div>
           <div className="metric-value tabular" style={{ color: 'var(--emerald-700)' }}>
-            {applications.length > 0 ? '92%' : '—'}
+            {counts.Selected}
           </div>
-        </div>
+        </button>
+
+        <button
+          type="button"
+          className={`status-metric-card ${statusFilter === 'Rejected' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('Rejected')}
+        >
+          <div className="metric-label">Rejected</div>
+          <div className="metric-value tabular" style={{ color: 'var(--rose-700)' }}>
+            {counts.Rejected}
+          </div>
+        </button>
       </div>
 
       {applications.length === 0 ? (
@@ -74,81 +171,206 @@ export function ApplicationsView({
           </div>
           <h3>No applications yet</h3>
           <p>
-            Start applying to verified roles and track every submission, resume, and status update right here.
+            Apply to verified roles or load sample entries to preview Applied, Shortlisted, Rejected, and Selected status tracking.
           </p>
-          <button type="button" className="btn btn-primary" onClick={onExploreJobs}>
-            Discover Jobs
-          </button>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-soft" onClick={onSeedSample}>
+              <Sparkles size={15} /> Load Sample Tracker
+            </button>
+            <button type="button" className="btn btn-primary" onClick={onExploreJobs}>
+              Discover Jobs
+            </button>
+          </div>
         </div>
       ) : (
-        <div className="applications-list">
-          {applications.map((app) => {
-            const job = getJob(app.jobId);
-            const company = job ? getCompany(job.companyId) : undefined;
-            if (!job || !company) return null;
+        <>
+          {/* Search + filter pills */}
+          <div className="saved-toolbar">
+            <div className="saved-search-box">
+              <Search size={16} style={{ color: 'var(--blue-600)', flexShrink: 0 }} />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by job title, company, status, or resume…"
+                aria-label="Search applications"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="clear-input-btn"
+                  aria-label="Clear application search"
+                  onClick={() => setSearch('')}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
 
-            return (
-              <article key={app.id} className="application-card">
-                <div className="application-card-top">
-                  <div className="job-card-identity">
-                    <div
-                      className="company-avatar"
-                      style={{ background: company.accentBg, color: company.accentColor }}
-                      aria-hidden="true"
-                    >
-                      {company.initials}
-                    </div>
-                    <div>
-                      <h3 className="job-title">{job.title}</h3>
-                      <div className="job-company-row">
-                        <span>{company.name}</span>
-                        {company.verified && <BadgeCheck size={15} className="verified-icon" />}
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular">
-                          {formatSalaryRange(job.salaryMin, job.salaryMax)}
-                        </span>
+            <div className="dash-filter-pills" style={{ marginBottom: 0 }}>
+              {(['all', ...ALL_APPLICATION_STATUSES] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-chip ${statusFilter === status ? 'active' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status === 'all' ? `All (${applications.length})` : `${status} (${counts[status]})`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredApplications.length === 0 ? (
+            <div className="empty-state">
+              <h3>No {statusFilter === 'all' ? '' : statusFilter.toLowerCase()} applications found</h3>
+              <p>Try switching status filters or clearing your search query.</p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setSearch('');
+                }}
+              >
+                Show All Applications
+              </button>
+            </div>
+          ) : (
+            <div className="applications-list">
+              {filteredApplications.map((app) => {
+                const job = getJob(app.jobId);
+                const company = job ? getCompany(job.companyId) : undefined;
+                if (!job || !company) return null;
+
+                const isRejected = app.status === 'Rejected';
+                const stepIndex =
+                  app.status === 'Applied'
+                    ? 0
+                    : app.status === 'Shortlisted'
+                      ? 1
+                      : app.status === 'Selected'
+                        ? 2
+                        : -1;
+
+                return (
+                  <article key={app.id} className={`application-card status-${app.status.toLowerCase()}`}>
+                    <div className="application-card-top">
+                      <div className="job-card-identity">
+                        <div
+                          className="company-avatar"
+                          style={{ background: company.accentBg, color: company.accentColor }}
+                          aria-hidden="true"
+                        >
+                          {company.initials}
+                        </div>
+                        <div>
+                          <button
+                            type="button"
+                            className="saved-job-title-btn"
+                            onClick={() => onOpenJobDetails(job.id)}
+                          >
+                            {job.title}
+                          </button>
+                          <div className="job-company-row">
+                            <span>{company.name}</span>
+                            {company.verified && <BadgeCheck size={15} className="verified-icon" />}
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular">
+                              {formatSalaryRange(job.salaryMin, job.salaryMax)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="app-card-controls">
+                        <span className={getStatusBadgeClass(app.status)}>{app.status}</span>
+                        <select
+                          className="status-select"
+                          value={app.status}
+                          aria-label={`Update status for ${job.title}`}
+                          title="Demo status control"
+                          onChange={(e) =>
+                            onUpdateStatus(app.id, e.target.value as ApplicationStatus)
+                          }
+                        >
+                          {ALL_APPLICATION_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              Set: {st}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-danger-ghost btn-sm"
+                          onClick={() => onWithdraw(app.id)}
+                        >
+                          <Trash2 size={14} /> Withdraw
+                        </button>
                       </div>
                     </div>
-                  </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span className="badge badge-emerald">{app.status}</span>
-                    <button
-                      type="button"
-                      className="btn btn-danger-ghost btn-sm"
-                      onClick={() => onWithdraw(app.id)}
-                    >
-                      <Trash2 size={14} /> Withdraw
-                    </button>
-                  </div>
-                </div>
+                    {/* Visual Status Progress Stepper */}
+                    {isRejected ? (
+                      <div className="status-rejected-banner">
+                        <XCircle size={16} />
+                        <span>{getStatusDescription('Rejected')}</span>
+                      </div>
+                    ) : (
+                      <div className="status-stepper" aria-label={`Progress: ${app.status}`}>
+                        {(['Applied', 'Shortlisted', 'Selected'] as const).map((stage, idx) => {
+                          const completed = stepIndex > idx;
+                          const current = stepIndex === idx;
+                          return (
+                            <div
+                              key={stage}
+                              className={`status-step ${completed ? 'completed' : ''} ${current ? 'current' : ''} ${stage === 'Selected' && current ? 'selected-final' : ''}`}
+                            >
+                              <div className="status-step-node">
+                                {completed || (stage === 'Selected' && current) ? (
+                                  <CheckCircle2 size={14} />
+                                ) : (
+                                  <span>{idx + 1}</span>
+                                )}
+                              </div>
+                              <span className="status-step-label">{stage}</span>
+                              {idx < 2 && <div className="status-step-line" aria-hidden="true" />}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
-                <div className="application-meta">
-                  <span className="meta-item">
-                    <MapPin size={14} /> {job.workMode} · {job.location}
-                  </span>
-                  <span className="meta-item">
-                    <Calendar size={14} /> Applied {app.appliedAt}
-                  </span>
-                  <span className="meta-item">
-                    <Mail size={14} /> {app.email}
-                  </span>
-                  <span className="meta-item">
-                    <FileText size={14} style={{ color: 'var(--blue-700)' }} />
-                    <span>
-                      {app.resumeName}
-                      {app.resumeSizeLabel ? ` (${app.resumeSizeLabel})` : ''}
-                    </span>
-                  </span>
-                </div>
+                    <p className="status-desc-line">{getStatusDescription(app.status)}</p>
 
-                {app.coverNote && (
-                  <p className="application-note">“{app.coverNote}”</p>
-                )}
-              </article>
-            );
-          })}
-        </div>
+                    <div className="application-meta">
+                      <span className="meta-item">
+                        <MapPin size={14} /> {job.workMode} · {job.location}
+                      </span>
+                      <span className="meta-item">
+                        <Calendar size={14} /> Applied {app.appliedAt}
+                      </span>
+                      <span className="meta-item">
+                        <Mail size={14} /> {app.email}
+                      </span>
+                      <span className="meta-item">
+                        <FileText size={14} style={{ color: 'var(--blue-700)' }} />
+                        <span>
+                          {app.resumeName}
+                          {app.resumeSizeLabel ? ` (${app.resumeSizeLabel})` : ''}
+                        </span>
+                      </span>
+                    </div>
+
+                    {app.coverNote && (
+                      <p className="application-note">“{app.coverNote}”</p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

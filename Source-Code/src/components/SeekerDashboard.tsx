@@ -25,6 +25,7 @@ import type { ActiveTab, Application, Company, Job, JobCategory, StoredResume } 
 import type { AuthUser } from './AuthModal';
 import { CategoryShowcase } from './CategoryShowcase';
 import { createStoredResumeAsync, downloadResume, validateResumeFile } from '../utils/resume';
+import { getStatusBadgeClass } from '../utils/applicationStatus';
 
 interface SeekerDashboardProps {
   user: AuthUser | null;
@@ -697,7 +698,7 @@ export function SeekerDashboard({
                           {company.name} · {app.appliedAt}
                         </span>
                       </div>
-                      <span className="badge badge-emerald">{app.status}</span>
+                      <span className={getStatusBadgeClass(app.status)}>{app.status}</span>
                     </div>
                   );
                 })}

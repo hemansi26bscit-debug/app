@@ -3999,6 +3999,212 @@ a {
   }
 }
 
+/* ==================== APPLICATION STATUS TRACKER ==================== */
+.badge-rose {
+  background: var(--rose-50);
+  color: var(--rose-700);
+  border: 1px solid #fecdd3;
+}
+
+.apps-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.status-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.status-metric-card {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  text-align: left;
+  box-shadow: var(--shadow-xs);
+  transition: all 0.16s ease;
+}
+
+.status-metric-card:hover {
+  border-color: var(--blue-400);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.status-metric-card.active {
+  border-color: var(--blue-700);
+  background: var(--blue-50);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.1);
+}
+
+.app-card-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-select {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--navy-900);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  outline: none;
+  cursor: pointer;
+}
+
+.status-select:focus {
+  border-color: var(--blue-600);
+}
+
+.application-card.status-selected {
+  border-color: var(--emerald-200);
+  background: linear-gradient(180deg, #f8fffc 0%, #ffffff 100%);
+}
+
+.application-card.status-shortlisted {
+  border-color: var(--amber-200);
+  background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+}
+
+.application-card.status-rejected {
+  border-color: #fecdd3;
+}
+
+.status-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  gap: 8px;
+}
+
+.status-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.status-step-node {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.status-step-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.status-step-line {
+  flex: 1;
+  height: 2px;
+  background: var(--border-strong);
+  border-radius: 999px;
+  margin: 0 4px;
+}
+
+.status-step.completed .status-step-node {
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+  color: var(--white);
+}
+
+.status-step.completed .status-step-label {
+  color: var(--navy-900);
+}
+
+.status-step.completed .status-step-line {
+  background: var(--blue-700);
+}
+
+.status-step.current .status-step-node {
+  border-color: var(--blue-700);
+  background: var(--blue-50);
+  color: var(--blue-700);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.status-step.current .status-step-label {
+  color: var(--blue-800);
+  font-weight: 700;
+}
+
+.status-step.selected-final .status-step-node {
+  background: var(--emerald-700);
+  border-color: var(--emerald-700);
+  color: var(--white);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.16);
+}
+
+.status-step.selected-final .status-step-label {
+  color: var(--emerald-700);
+}
+
+.status-rejected-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--rose-50);
+  border: 1px solid #fecdd3;
+  color: var(--rose-700);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status-desc-line {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 10px;
+}
+
+@media (max-width: 960px) {
+  .status-stats-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .status-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .status-stepper {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .status-step-line {
+    display: none;
+  }
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;

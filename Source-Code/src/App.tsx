@@ -31,9 +31,11 @@ import { SplashScreen } from './components/SplashScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
 import { stripDataUrlForStorage } from './utils/resume';
+import { normalizeApplicationStatus } from './utils/applicationStatus';
 import type {
   ActiveTab,
   Application,
+  ApplicationStatus,
   FilterState,
   Job,
   JobCategory,
@@ -127,7 +129,10 @@ export default function App() {
     readStorage<Record<string, string>>(STORAGE_KEYS.notes, {})
   );
   const [applications, setApplications] = useState<Application[]>(() =>
-    readStorage<Application[]>(STORAGE_KEYS.applications, [])
+    readStorage<Application[]>(STORAGE_KEYS.applications, []).map((app) => ({
+      ...app,
+      status: normalizeApplicationStatus(app.status),
+    }))
   );
   const [user, setUser] = useState<AuthUser | null>(() =>
     readStorage<AuthUser | null>(STORAGE_KEYS.user, null)
@@ -504,10 +509,84 @@ export default function App() {
         day: 'numeric',
         year: 'numeric',
       }),
-      status: 'Submitted',
+      status: 'Applied',
     };
     setApplications((prev) => [newApp, ...prev]);
-    showToast('Application submitted successfully');
+    showToast('Application submitted — status set to Applied');
+  };
+
+  const handleUpdateApplicationStatus = (
+    applicationId: string,
+    status: ApplicationStatus
+  ) => {
+    setApplications((prev) =>
+      prev.map((app) => (app.id === applicationId ? { ...app, status } : app))
+    );
+    showToast(`Application status updated to ${status}`);
+  };
+
+  const handleSeedSampleApplications = () => {
+    const applicantName = user?.name || seekerProfile.fullName;
+    const applicantEmail = user?.email || seekerProfile.email;
+    const resumeFile = savedResume?.name || 'Alex_Morgan_Resume.pdf';
+    const resumeSize = savedResume?.sizeLabel || '248 KB';
+
+    const samples: Application[] = [
+      {
+        id: 'app-sample-1',
+        jobId: 'job-01',
+        fullName: applicantName,
+        email: applicantEmail,
+        phone: seekerProfile.phone,
+        portfolioUrl: '',
+        resumeName: resumeFile,
+        resumeSizeLabel: resumeSize,
+        coverNote: 'Built scalable React & TypeScript dashboards with strong accessibility focus.',
+        appliedAt: 'Dec 28, 2026',
+        status: 'Selected',
+      },
+      {
+        id: 'app-sample-2',
+        jobId: 'job-03',
+        fullName: applicantName,
+        email: applicantEmail,
+        phone: seekerProfile.phone,
+        portfolioUrl: '',
+        resumeName: resumeFile,
+        resumeSizeLabel: resumeSize,
+        coverNote: 'Excited to contribute to safe clinical NLP and AI workflows.',
+        appliedAt: 'Dec 26, 2026',
+        status: 'Shortlisted',
+      },
+      {
+        id: 'app-sample-3',
+        jobId: 'job-11',
+        fullName: applicantName,
+        email: applicantEmail,
+        phone: seekerProfile.phone,
+        portfolioUrl: '',
+        resumeName: resumeFile,
+        resumeSizeLabel: resumeSize,
+        coverNote: 'Strong analytical background in risk modeling and compliance.',
+        appliedAt: 'Dec 29, 2026',
+        status: 'Applied',
+      },
+      {
+        id: 'app-sample-4',
+        jobId: 'job-14',
+        fullName: applicantName,
+        email: applicantEmail,
+        phone: seekerProfile.phone,
+        portfolioUrl: '',
+        resumeName: resumeFile,
+        resumeSizeLabel: resumeSize,
+        coverNote: 'Applied for digital brand campaign leadership opportunity.',
+        appliedAt: 'Dec 22, 2026',
+        status: 'Rejected',
+      },
+    ];
+    setApplications(samples);
+    showToast('Loaded sample applications showing all 4 statuses');
   };
 
   const handleWithdrawApplication = (applicationId: string) => {
@@ -1095,7 +1174,10 @@ export default function App() {
               jobs={allJobs}
               companies={COMPANIES}
               onExploreJobs={() => setActiveTab('jobs')}
+              onOpenJobDetails={(jobId) => openFullJobPage(jobId)}
+              onUpdateStatus={handleUpdateApplicationStatus}
               onWithdraw={handleWithdrawApplication}
+              onSeedSample={handleSeedSampleApplications}
             />
           )}
 

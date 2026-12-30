@@ -71,6 +71,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Saved & Favorite Jobs Hub** (`src/components/SavedJobsView.tsx`) — dedicated saved jobs workspace with KPI strip (Total Bookmarked, Top Favorites, Ready to Apply, Avg. Top Salary), search bar, filter tabs (`All Saved`, `Favorites`, `Remote`, `Not Applied`, `Applied`), sorting (`Favorites First`, `Most Recent`, `Highest Salary`), separate **Star Favorite** toggle, inline **Personal Notes** per role, quick **Details** / **Apply Now** actions, and **Clear All** control — all persisted in `localStorage`.
 
+## Features (Phase 16)
+
+- **Application Status Tracking** (`src/components/ApplicationsView.tsx`, `src/utils/applicationStatus.ts`) — full tracking for **Applied**, **Shortlisted**, **Rejected**, and **Selected** statuses with a 5-card interactive KPI strip, search & filter pills, visual hiring-stage stepper (`Applied → Shortlisted → Selected`), clear `Rejected` outcome banner, live demo status switcher dropdown, semantic status pills synced to the Dashboard, and a one-click **Load Sample Tracker** button.
+
 ## Getting Started
 
 ```powershell
