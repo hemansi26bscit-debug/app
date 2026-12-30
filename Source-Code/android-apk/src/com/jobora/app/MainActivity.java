@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         final AssetManager assets = getAssets();
@@ -69,23 +70,29 @@ public class MainActivity extends Activity {
                     if (path == null || path.equals("/") || path.isEmpty()) {
                         path = "/index.html";
                     }
-                    String assetPath = "www" + path;
+                    while (path.startsWith("/")) {
+                        path = path.substring(1);
+                    }
+                    String assetPath = "www/" + path;
                     try {
                         InputStream stream = assets.open(assetPath);
                         String mimeType = guessMimeType(assetPath);
                         Map<String, String> headers = new HashMap<>();
-                        headers.put("Access-Control-Allow-Origin", "https://" + APP_HOST);
+                        headers.put("Access-Control-Allow-Origin", "*");
                         return new WebResourceResponse(mimeType, "UTF-8", 200, "OK", headers, stream);
                     } catch (IOException ignored) {
-                        // Fall back to SPA index.html for unknown routes
-                        try {
-                            InputStream indexStream = assets.open("www/index.html");
-                            Map<String, String> headers = new HashMap<>();
-                            headers.put("Access-Control-Allow-Origin", "https://" + APP_HOST);
-                            return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, indexStream);
-                        } catch (IOException e) {
-                            return null;
+                        // Fall back to SPA index.html for extension-less routes
+                        if (!path.contains(".")) {
+                            try {
+                                InputStream indexStream = assets.open("www/index.html");
+                                Map<String, String> headers = new HashMap<>();
+                                headers.put("Access-Control-Allow-Origin", "*");
+                                return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, indexStream);
+                            } catch (IOException e) {
+                                return null;
+                            }
                         }
+                        return null;
                     }
                 }
                 return super.shouldInterceptRequest(view, request);
