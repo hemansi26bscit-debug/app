@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   BadgeCheck,
   Bookmark,
   CheckCircle2,
@@ -20,6 +21,7 @@ interface JobDetailPanelProps {
   onCloseMobile: () => void;
   onToggleSave: () => void;
   onApply: () => void;
+  onOpenFullPage: () => void;
   onFilterByCompany: (companyId: string) => void;
 }
 
@@ -32,6 +34,7 @@ export function JobDetailPanel({
   onCloseMobile,
   onToggleSave,
   onApply,
+  onOpenFullPage,
   onFilterByCompany,
 }: JobDetailPanelProps) {
   if (!job || !company) {
@@ -126,6 +129,15 @@ export function JobDetailPanel({
             {saved ? 'Saved' : 'Save'}
           </button>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ width: '100%', marginTop: 10, color: 'var(--blue-700)' }}
+          onClick={onOpenFullPage}
+        >
+          Open Full Job Information Page <ArrowUpRight size={15} />
+        </button>
       </div>
 
       <div className="detail-body">

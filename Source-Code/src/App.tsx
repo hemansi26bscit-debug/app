@@ -18,6 +18,7 @@ import { Footer } from './components/Footer';
 import { HeroSearch } from './components/HeroSearch';
 import { JobCard } from './components/JobCard';
 import { JobDetailPanel } from './components/JobDetailPanel';
+import { JobDetailsPage } from './components/JobDetailsPage';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { OtpVerificationPage } from './components/OtpVerificationPage';
@@ -85,6 +86,7 @@ export default function App() {
   const [userMode, setUserMode] = useState<UserMode>('candidate');
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(INITIAL_JOBS[0].id);
+  const [fullDetailJobId, setFullDetailJobId] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
@@ -383,11 +385,40 @@ export default function App() {
   };
 
   const handleFilterByCompany = (companyId: string) => {
+    setFullDetailJobId(null);
     setActiveTab('jobs');
     setFilters({ ...DEFAULT_FILTERS, companyId });
     setMobileDetailOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const openFullJobPage = (jobId: string) => {
+    setSelectedJobId(jobId);
+    setFullDetailJobId(jobId);
+    setMobileDetailOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const fullDetailJob = useMemo(
+    () => (fullDetailJobId ? allJobs.find((j) => j.id === fullDetailJobId) ?? null : null),
+    [allJobs, fullDetailJobId]
+  );
+
+  const relatedJobs = useMemo(() => {
+    if (!fullDetailJob) return [];
+    return allJobs
+      .filter((j) => j.id !== fullDetailJob.id)
+      .sort((a, b) => {
+        const scoreA =
+          (a.category === fullDetailJob.category ? 10 : 0) +
+          (a.workMode === fullDetailJob.workMode ? 3 : 0);
+        const scoreB =
+          (b.category === fullDetailJob.category ? 10 : 0) +
+          (b.workMode === fullDetailJob.workMode ? 3 : 0);
+        return scoreB - scoreA;
+      })
+      .slice(0, 3);
+  }, [allJobs, fullDetailJob]);
 
   const verifiedCompaniesCount = COMPANIES.filter((c) => c.verified).length;
   const remoteCount = allJobs.filter((j) => j.workMode === 'Remote').length;
@@ -457,6 +488,7 @@ export default function App() {
       <Navbar
         activeTab={activeTab}
         onTabChange={(tab) => {
+          setFullDetailJobId(null);
           setActiveTab(tab);
           setMobileDetailOpen(false);
         }}
@@ -480,7 +512,7 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      {activeTab === 'jobs' && (
+      {activeTab === 'jobs' && !fullDetailJob && (
         <HeroSearch
           keyword={filters.search}
           companyQuery={filters.companyQuery}
@@ -524,6 +556,23 @@ export default function App() {
             </div>
           )}
 
+          {fullDetailJob ? (
+            <JobDetailsPage
+              job={fullDetailJob}
+              company={getCompany(fullDetailJob.companyId)}
+              relatedJobs={relatedJobs}
+              companies={COMPANIES}
+              saved={savedIds.includes(fullDetailJob.id)}
+              applied={appliedJobIds.has(fullDetailJob.id)}
+              appliedAt={applications.find((a) => a.jobId === fullDetailJob.id)?.appliedAt}
+              onBack={() => setFullDetailJobId(null)}
+              onToggleSave={() => handleToggleSave(fullDetailJob.id)}
+              onApply={() => setApplyModalJob(fullDetailJob)}
+              onSelectRelatedJob={(jobId) => openFullJobPage(jobId)}
+              onFilterByCompany={handleFilterByCompany}
+            />
+          ) : (
+            <>
           {activeTab === 'dashboard' && (
             <SeekerDashboard
               user={user}
@@ -533,12 +582,7 @@ export default function App() {
               applications={applications}
               onToggleSave={handleToggleSave}
               onQuickApply={(job) => setApplyModalJob(job)}
-              onInspectJob={(jobId) => {
-                setSelectedJobId(jobId);
-                setActiveTab('jobs');
-                setMobileDetailOpen(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onInspectJob={(jobId) => openFullJobPage(jobId)}
               onSearchAllJobs={(query, location) => {
                 setFilters({ ...DEFAULT_FILTERS, search: query, location });
                 setActiveTab('jobs');
@@ -865,6 +909,7 @@ export default function App() {
                   onCloseMobile={() => setMobileDetailOpen(false)}
                   onToggleSave={() => selectedJob && handleToggleSave(selectedJob.id)}
                   onApply={() => selectedJob && setApplyModalJob(selectedJob)}
+                  onOpenFullPage={() => selectedJob && openFullJobPage(selectedJob.id)}
                   onFilterByCompany={handleFilterByCompany}
                 />
               </div>
@@ -888,11 +933,14 @@ export default function App() {
               onWithdraw={handleWithdrawApplication}
             />
           )}
+            </>
+          )}
         </div>
       </main>
 
       <Footer
         onTabChange={(tab) => {
+          setFullDetailJobId(null);
           setActiveTab(tab);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}

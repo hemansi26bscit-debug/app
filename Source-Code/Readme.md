@@ -51,6 +51,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Advanced Filters Panel** (`src/components/FilterSidebar.tsx`) — dedicated filters for **Salary** (preset bands + synchronized min/max sliders), **Location** (dropdown with live counts), **Work Mode**, **Experience**, **Job Type**, and **Category** — each showing live role counts and removable active filter chips above the results list.
 
+## Features (Phase 11)
+
+- **Detailed Job Information Page** (`src/components/JobDetailsPage.tsx`) — full-page job breakdown featuring a sapphire hero banner with prominent **Apply Now** CTA, annual salary card, share/copy summary button, bookmark toggle, structured sections (About This Role, Key Responsibilities, Qualifications & Requirements, Required & Preferred Skills, Benefits & Total Rewards), bottom **Apply Now** prompt, sticky Role Summary & Employer Overview sidebar, and 3 similar job recommendations. Accessible from both the Dashboard **Details** button and the Discover Jobs split-pane **Open Full Job Information Page** button.
+
 ## Getting Started
 
 ```powershell
