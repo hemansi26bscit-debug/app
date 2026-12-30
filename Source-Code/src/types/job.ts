@@ -21,10 +21,15 @@ export interface Company {
   accentColor: string;
   accentBg: string;
   industry: string;
+  tagline?: string;
+  founded?: number;
   size: string;
   headquarters: string;
+  offices?: string[];
   website: string;
   description: string;
+  mission?: string;
+  cultureHighlights?: string[];
   verified: boolean;
   rating: number;
 }

@@ -12,6 +12,7 @@ import { ApplicationsView } from './components/ApplicationsView';
 import { AuthModal, type AuthMode, type AuthUser } from './components/AuthModal';
 import { CategoryShowcase } from './components/CategoryShowcase';
 import { CompaniesView } from './components/CompaniesView';
+import { CompanyProfilePage } from './components/CompanyProfilePage';
 import { EmployerDashboard } from './components/EmployerDashboard';
 import { FilterSidebar } from './components/FilterSidebar';
 import { Footer } from './components/Footer';
@@ -61,6 +62,7 @@ const STORAGE_KEYS = {
   interviews: 'jobora_interviews_v1',
   conversations: 'jobora_conversations_v1',
   notifications: 'jobora_notifications_v1',
+  followedCompanies: 'jobora_followed_companies_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
   profile: 'jobora_seeker_profile_v1',
@@ -202,6 +204,10 @@ export default function App() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(INITIAL_JOBS[0].id);
   const [fullDetailJobId, setFullDetailJobId] = useState<string | null>(null);
+  const [selectedCompanyProfileId, setSelectedCompanyProfileId] = useState<string | null>(null);
+  const [followedCompanyIds, setFollowedCompanyIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.followedCompanies, ['meridian-cloud'])
+  );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
@@ -373,6 +379,17 @@ export default function App() {
       // ignore storage errors
     }
   }, [notifications]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.followedCompanies,
+        JSON.stringify(followedCompanyIds)
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [followedCompanyIds]);
 
   // Real-time cross-tab sync via BroadcastChannel + storage fallback
   useEffect(() => {
@@ -1103,11 +1120,32 @@ export default function App() {
 
   const handleFilterByCompany = (companyId: string) => {
     setFullDetailJobId(null);
+    setSelectedCompanyProfileId(null);
     setActiveTab('jobs');
     setFilters({ ...DEFAULT_FILTERS, companyId });
     setMobileDetailOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleToggleFollowCompany = (companyId: string) => {
+    const company = getCompany(companyId);
+    setFollowedCompanyIds((prev) => {
+      const exists = prev.includes(companyId);
+      showToast(exists ? `Unfollowed ${company.name}` : `Following ${company.name}`);
+      return exists ? prev.filter((id) => id !== companyId) : [...prev, companyId];
+    });
+  };
+
+  const openCompanyProfile = (companyId: string) => {
+    setFullDetailJobId(null);
+    setSelectedCompanyProfileId(companyId);
+    setActiveTab('companies');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const selectedCompanyProfile = selectedCompanyProfileId
+    ? COMPANIES.find((c) => c.id === selectedCompanyProfileId) ?? null
+    : null;
 
   const openFullJobPage = (jobId: string) => {
     setSelectedJobId(jobId);
@@ -1206,6 +1244,7 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={(tab) => {
           setFullDetailJobId(null);
+          setSelectedCompanyProfileId(null);
           setActiveTab(tab);
           setMobileDetailOpen(false);
         }}
@@ -1294,7 +1333,7 @@ export default function App() {
               onToggleSave={() => handleToggleSave(fullDetailJob.id)}
               onApply={() => setApplyModalJob(fullDetailJob)}
               onSelectRelatedJob={(jobId) => openFullJobPage(jobId)}
-              onFilterByCompany={handleFilterByCompany}
+              onFilterByCompany={openCompanyProfile}
             />
           ) : (
             <>
@@ -1657,19 +1696,36 @@ export default function App() {
                   onToggleSave={() => selectedJob && handleToggleSave(selectedJob.id)}
                   onApply={() => selectedJob && setApplyModalJob(selectedJob)}
                   onOpenFullPage={() => selectedJob && openFullJobPage(selectedJob.id)}
-                  onFilterByCompany={handleFilterByCompany}
+                  onFilterByCompany={openCompanyProfile}
                 />
               </div>
             </>
           )}
 
-          {activeTab === 'companies' && (
-            <CompaniesView
-              companies={COMPANIES}
-              jobs={allJobs}
-              onViewCompanyJobs={handleFilterByCompany}
-            />
-          )}
+          {activeTab === 'companies' &&
+            (selectedCompanyProfile ? (
+              <CompanyProfilePage
+                company={selectedCompanyProfile}
+                jobs={allJobs.filter((j) => j.companyId === selectedCompanyProfile.id)}
+                savedIds={savedIds}
+                appliedJobIds={appliedJobIds}
+                following={followedCompanyIds.includes(selectedCompanyProfile.id)}
+                onToggleFollow={() => handleToggleFollowCompany(selectedCompanyProfile.id)}
+                onBack={() => setSelectedCompanyProfileId(null)}
+                onToggleSave={handleToggleSave}
+                onApplyJob={(job) => setApplyModalJob(job)}
+                onOpenJobDetails={(jobId) => openFullJobPage(jobId)}
+              />
+            ) : (
+              <CompaniesView
+                companies={COMPANIES}
+                jobs={allJobs}
+                followedCompanyIds={followedCompanyIds}
+                onToggleFollow={handleToggleFollowCompany}
+                onViewCompanyProfile={openCompanyProfile}
+                onViewCompanyJobs={handleFilterByCompany}
+              />
+            ))}
 
           {activeTab === 'applications' && (
             <ApplicationsView

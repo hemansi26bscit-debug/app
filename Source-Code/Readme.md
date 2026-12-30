@@ -102,6 +102,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Smart Notification Center** (`src/components/NotificationCenter.tsx`) — bell dropdown inside the Navbar with live unread badge, category filter pills (`All`, `New Jobs`, `Applications`, `Interviews`, `Status`), automatic real-time alerts whenever new jobs are published, candidates apply, interviews are scheduled/updated, or application statuses change, click-to-navigate deep links, **Mark all read**, and **Clear all** — persisted in `localStorage`.
 
+## Features (Phase 23)
+
+- **Rich Company Profiles** (`src/components/CompanyLogoMark.tsx`, `src/components/CompanyProfilePage.tsx`, `src/components/CompaniesView.tsx`) — searchable company directory with industry & **Following** filters, custom geometric blue **SVG logo marks** per employer, full-page company profiles showcasing logo, tagline, mission statement, culture/benefits highlights, multiple office locations, company snapshot, **Follow Company** toggle (persisted in `localStorage`), and live **Available Jobs** list with Bookmark, Details, and Apply Now controls.
+
 ## Getting Started
 
 ```powershell
