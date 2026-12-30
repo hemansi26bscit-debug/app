@@ -63,6 +63,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Professional Job Seeker Profile** (`src/components/ProfilePage.tsx`) — sapphire cover banner with **profile photo upload** (2 MB validation, preview, remove, initials fallback), availability badge, editable personal info/bio/links, interactive **Work Experience** timeline (add/delete), **Education** timeline (add/delete), interactive **Skills** manager with quick-suggested chips, live **Profile Strength %** meter, and integrated **Resume / CV** shortcut — all persisted in `localStorage` and synced live with the Navbar & Dashboard matching.
 
+## Features (Phase 14)
+
+- **Resume Upload, Preview, Download & Replacement** (`src/components/ResumePreviewModal.tsx`, `src/utils/resume.ts`) — full resume lifecycle inside both the Job Seeker Dashboard and Profile Page: drag-and-drop upload, inline **PDF preview modal** (with structured metadata fallback for DOC/DOCX), one-click **Download**, instant **Replace** (toolbar button or drag-and-drop strip), and **Remove**. Files up to 1.5 MB persist as Data URLs in `localStorage` for reload-safe preview and download.
+
 ## Getting Started
 
 ```powershell

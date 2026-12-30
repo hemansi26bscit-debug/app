@@ -58,7 +58,10 @@ export interface StoredResume {
   sizeBytes: number;
   sizeLabel: string;
   extension: string;
+  mimeType?: string;
   uploadedAt: string;
+  /** Base64 Data URL stored locally for files up to 1.5 MB so preview & download persist across reloads. */
+  dataUrl?: string;
 }
 
 export interface Application {

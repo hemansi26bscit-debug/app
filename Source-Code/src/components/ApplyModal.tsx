@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { Application, Company, Job, StoredResume } from '../types/job';
 import type { AuthUser } from './AuthModal';
-import { createStoredResume, validateResumeFile } from '../utils/resume';
+import { createStoredResumeAsync, validateResumeFile } from '../utils/resume';
 
 interface ApplyModalProps {
   job: Job;
@@ -48,23 +48,27 @@ export function ApplyModal({
 
   const activeResume = resumeChoice === 'saved' ? savedResume : uploadedResume;
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     const validationError = validateResumeFile(file);
     if (validationError) {
       setError(validationError);
       return;
     }
-    const stored = createStoredResume(file);
-    setUploadedResume(stored);
-    setResumeChoice('upload');
-    setError('');
+    try {
+      const { resume: stored } = await createStoredResumeAsync(file);
+      setUploadedResume(stored);
+      setResumeChoice('upload');
+      setError('');
+    } catch {
+      setError('Could not read the selected file. Please try again.');
+    }
   };
 
   const handleDrop = (e: DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) processFile(file);
+    if (file) void processFile(file);
   };
 
   const handleSubmit = (e: FormEvent) => {

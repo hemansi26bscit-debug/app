@@ -25,10 +25,12 @@ import { OtpVerificationPage } from './components/OtpVerificationPage';
 import { PostJobModal } from './components/PostJobModal';
 import { ProfilePage } from './components/ProfilePage';
 import { RegisterPage } from './components/RegisterPage';
+import { ResumePreviewModal } from './components/ResumePreviewModal';
 import { SeekerDashboard } from './components/SeekerDashboard';
 import { SplashScreen } from './components/SplashScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
+import { stripDataUrlForStorage } from './utils/resume';
 import type {
   ActiveTab,
   Application,
@@ -138,6 +140,7 @@ export default function App() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
+  const [previewResumeOpen, setPreviewResumeOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [page, setPage] = useState<'welcome' | 'login' | 'register' | 'otp' | 'app'>('welcome');
   const [registerInitialType, setRegisterInitialType] = useState<UserMode>('candidate');
@@ -280,7 +283,10 @@ export default function App() {
   useEffect(() => {
     try {
       if (savedResume) {
-        localStorage.setItem(STORAGE_KEYS.resume, JSON.stringify(savedResume));
+        localStorage.setItem(
+          STORAGE_KEYS.resume,
+          JSON.stringify(stripDataUrlForStorage(savedResume))
+        );
       } else {
         localStorage.removeItem(STORAGE_KEYS.resume);
       }
@@ -685,6 +691,7 @@ export default function App() {
                 setSavedResume(resume);
                 showToast(`Saved "${resume.name}" as your default resume`);
               }}
+              onPreviewResume={() => setPreviewResumeOpen(true)}
               onRemoveResume={() => {
                 setSavedResume(null);
                 showToast('Removed saved default resume');
@@ -1053,6 +1060,7 @@ export default function App() {
                 setSavedResume(resume);
                 showToast(`Saved "${resume.name}" as your default resume`);
               }}
+              onPreviewResume={() => setPreviewResumeOpen(true)}
               onRemoveResume={() => {
                 setSavedResume(null);
                 showToast('Removed saved default resume');
@@ -1108,6 +1116,19 @@ export default function App() {
           companies={COMPANIES}
           onClose={() => setPostJobOpen(false)}
           onCreate={handleCreateJob}
+        />
+      )}
+
+      {previewResumeOpen && savedResume && (
+        <ResumePreviewModal
+          resume={savedResume}
+          onClose={() => setPreviewResumeOpen(false)}
+          onReplace={(next) => setSavedResume(next)}
+          onRemove={() => {
+            setSavedResume(null);
+            showToast('Removed saved default resume');
+          }}
+          onToast={showToast}
         />
       )}
         </div>

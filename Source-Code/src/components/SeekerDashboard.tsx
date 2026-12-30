@@ -7,6 +7,8 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Download,
+  Eye,
   FileText,
   FileUp,
   MapPin,
@@ -22,7 +24,7 @@ import { formatPostedTime, formatSalaryRange } from '../data/jobs';
 import type { ActiveTab, Application, Company, Job, JobCategory, StoredResume } from '../types/job';
 import type { AuthUser } from './AuthModal';
 import { CategoryShowcase } from './CategoryShowcase';
-import { createStoredResume, validateResumeFile } from '../utils/resume';
+import { createStoredResumeAsync, downloadResume, validateResumeFile } from '../utils/resume';
 
 interface SeekerDashboardProps {
   user: AuthUser | null;
@@ -32,6 +34,7 @@ interface SeekerDashboardProps {
   applications: Application[];
   savedResume: StoredResume | null;
   onUploadResume: (resume: StoredResume) => void;
+  onPreviewResume: () => void;
   onRemoveResume: () => void;
   onToggleSave: (jobId: string) => void;
   onQuickApply: (job: Job) => void;
@@ -97,6 +100,7 @@ export function SeekerDashboard({
   applications,
   savedResume,
   onUploadResume,
+  onPreviewResume,
   onRemoveResume,
   onToggleSave,
   onQuickApply,
@@ -558,26 +562,54 @@ export function SeekerDashboard({
             </p>
 
             {savedResume ? (
-              <div className="resume-attached-card" style={{ marginBottom: 12 }}>
-                <div className="resume-file-badge">{savedResume.extension}</div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong className="resume-file-name">{savedResume.name}</strong>
-                  <span className="resume-file-meta">
-                    {savedResume.sizeLabel} · {savedResume.uploadedAt}
-                  </span>
+              <>
+                <div className="resume-attached-card" style={{ marginBottom: 10 }}>
+                  <div className="resume-file-badge">{savedResume.extension}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <strong className="resume-file-name">{savedResume.name}</strong>
+                    <span className="resume-file-meta">
+                      {savedResume.sizeLabel} · {savedResume.uploadedAt}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Remove saved resume"
+                    onClick={onRemoveResume}
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label="Remove saved resume"
-                  onClick={onRemoveResume}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
+
+                <div className="resume-action-row">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={onPreviewResume}
+                  >
+                    <Eye size={14} /> Preview
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      const ok = downloadResume(savedResume);
+                      if (!ok) {
+                        setResumeError(
+                          'File bytes exceed 1.5 MB local cache — replace with a smaller file to download.'
+                        );
+                      } else {
+                        setResumeError('');
+                      }
+                    }}
+                  >
+                    <Download size={14} /> Download
+                  </button>
+                </div>
+              </>
             ) : null}
 
-            <label htmlFor="dash-resume-upload" className="btn btn-soft btn-sm" style={{ width: '100%', cursor: 'pointer' }}>
+            <label htmlFor="dash-resume-upload" className="btn btn-soft btn-sm" style={{ width: '100%', cursor: 'pointer', marginTop: savedResume ? 8 : 0 }}>
               <FileUp size={15} />
               {savedResume ? 'Replace Resume' : 'Upload Resume (PDF/DOCX)'}
               <input
@@ -594,7 +626,9 @@ export function SeekerDashboard({
                     return;
                   }
                   setResumeError('');
-                  onUploadResume(createStoredResume(file));
+                  void createStoredResumeAsync(file)
+                    .then(({ resume }) => onUploadResume(resume))
+                    .catch(() => setResumeError('Could not read the selected file.'));
                   e.target.value = '';
                 }}
               />
