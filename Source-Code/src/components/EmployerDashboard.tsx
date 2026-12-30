@@ -3,8 +3,10 @@ import {
   BadgeCheck,
   Briefcase,
   Building2,
+  Calendar,
   CheckCircle2,
   Clock,
+  Copy,
   Eye,
   FileText,
   Mail,
@@ -17,6 +19,7 @@ import {
   Trash2,
   UserCheck,
   Users,
+  Video,
   X,
   XCircle,
 } from 'lucide-react';
@@ -25,16 +28,24 @@ import type {
   Application,
   ApplicationStatus,
   Company,
+  InterviewSchedule,
+  InterviewStatus,
   Job,
   SeekerProfile,
   StoredResume,
 } from '../types/job';
 import type { AuthUser } from './AuthModal';
 import { CandidateDetailModal } from './CandidateDetailModal';
+import { ScheduleInterviewModal } from './ScheduleInterviewModal';
 import {
   ALL_APPLICATION_STATUSES,
   getStatusBadgeClass,
 } from '../utils/applicationStatus';
+import {
+  formatInterviewDate,
+  formatInterviewTime,
+  getInterviewStatusClass,
+} from '../utils/interview';
 
 interface EmployerDashboardProps {
   user: AuthUser | null;
@@ -42,6 +53,7 @@ interface EmployerDashboardProps {
   customJobIds: Set<string>;
   companies: Company[];
   applications: Application[];
+  interviews: InterviewSchedule[];
   seekerProfile: SeekerProfile;
   savedResume: StoredResume | null;
   onOpenPostJob: () => void;
@@ -49,11 +61,13 @@ interface EmployerDashboardProps {
   onDeleteJob: (jobId: string) => void;
   onUpdateApplicationStatus: (applicationId: string, status: ApplicationStatus) => void;
   onSaveRecruiterNote: (applicationId: string, note: string) => void;
+  onSaveInterview: (interview: InterviewSchedule, markShortlisted: boolean) => void;
+  onUpdateInterviewStatus: (interviewId: string, status: InterviewStatus) => void;
   onSeedApplicants: () => void;
   onToast: (msg: string) => void;
 }
 
-type EmployerTab = 'postings' | 'applicants';
+type EmployerTab = 'postings' | 'applicants' | 'interviews';
 
 export function EmployerDashboard({
   user,
@@ -61,6 +75,7 @@ export function EmployerDashboard({
   customJobIds,
   companies,
   applications,
+  interviews,
   seekerProfile,
   savedResume,
   onOpenPostJob,
@@ -68,6 +83,8 @@ export function EmployerDashboard({
   onDeleteJob,
   onUpdateApplicationStatus,
   onSaveRecruiterNote,
+  onSaveInterview,
+  onUpdateInterviewStatus,
   onSeedApplicants,
   onToast,
 }: EmployerDashboardProps) {
@@ -80,6 +97,22 @@ export function EmployerDashboard({
     applicationId: string;
     tab: 'profile' | 'resume' | 'application';
   } | null>(null);
+  const [schedulingAppId, setSchedulingAppId] = useState<string | null>(null);
+
+  const schedulingApplication = useMemo(
+    () =>
+      schedulingAppId
+        ? applications.find((a) => a.id === schedulingAppId) ?? null
+        : null,
+    [applications, schedulingAppId]
+  );
+
+  const getInterviewForApp = (applicationId: string) =>
+    interviews.find((i) => i.applicationId === applicationId && i.status !== 'Cancelled') ??
+    interviews.find((i) => i.applicationId === applicationId) ??
+    null;
+
+  const upcomingInterviewsCount = interviews.filter((i) => i.status === 'Scheduled').length;
 
   const reviewedApplication = useMemo(
     () =>
@@ -264,6 +297,15 @@ export function EmployerDashboard({
             onClick={() => setSection('applicants')}
           >
             <Users size={15} /> Applicant Management ({applications.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={section === 'interviews'}
+            className={`emp-tab-btn ${section === 'interviews' ? 'active' : ''}`}
+            onClick={() => setSection('interviews')}
+          >
+            <Calendar size={15} /> Interviews ({upcomingInterviewsCount})
           </button>
         </div>
 
@@ -544,6 +586,16 @@ export function EmployerDashboard({
                             </button>
                             <button
                               type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => setSchedulingAppId(app.id)}
+                            >
+                              <Calendar size={14} />{' '}
+                              {getInterviewForApp(app.id)?.status === 'Scheduled'
+                                ? 'Reschedule'
+                                : 'Schedule'}
+                            </button>
+                            <button
+                              type="button"
                               className={`btn btn-sm ${app.status === 'Shortlisted' ? 'btn-soft' : 'btn-secondary'}`}
                               onClick={() => onUpdateApplicationStatus(app.id, 'Shortlisted')}
                             >
@@ -602,6 +654,119 @@ export function EmployerDashboard({
         </div>
       )}
 
+      {/* TAB 3: SCHEDULED INTERVIEWS */}
+      {section === 'interviews' && (
+        <div className="emp-panel">
+          {interviews.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">
+                <Calendar size={26} />
+              </div>
+              <h3>No interviews scheduled yet</h3>
+              <p>
+                Open any applicant inside <strong>Applicant Management</strong> and click{' '}
+                <strong>Schedule</strong> to set a date, time, and meeting details.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setSection('applicants')}
+              >
+                <Users size={15} /> Go to Applicants
+              </button>
+            </div>
+          ) : (
+            <div className="applications-list">
+              {interviews.map((interview) => {
+                const job = getJob(interview.jobId);
+                const FormatIcon =
+                  interview.format === 'Video Call'
+                    ? Video
+                    : interview.format === 'Phone Call'
+                      ? Phone
+                      : MapPin;
+
+                return (
+                  <article key={interview.id} className="interview-list-card">
+                    <div className="interview-card-main">
+                      <div className="interview-date-block">
+                        <Calendar size={16} />
+                        <div>
+                          <strong>{formatInterviewDate(interview.date)}</strong>
+                          <span className="tabular">
+                            {formatInterviewTime(interview.time)} · {interview.duration}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="interview-info-col">
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                          <h3 className="job-title">{interview.candidateName}</h3>
+                          <span className={getInterviewStatusClass(interview.status)}>
+                            {interview.status}
+                          </span>
+                        </div>
+                        <p className="interview-role-line">
+                          {job?.title ?? 'Open Role'} · Host: <strong>{interview.interviewerName}</strong>
+                        </p>
+                        <div className="interview-meeting-row">
+                          <span className="badge badge-blue">
+                            <FormatIcon size={12} /> {interview.format}
+                          </span>
+                          <span className="interview-meeting-text">{interview.meetingDetails}</span>
+                          <button
+                            type="button"
+                            className="forgot-link-btn"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(interview.meetingDetails);
+                              onToast('Meeting details copied');
+                            }}
+                          >
+                            <Copy size={12} /> Copy
+                          </button>
+                        </div>
+                        {interview.agenda && (
+                          <p className="interview-agenda-text">{interview.agenda}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="emp-decision-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setSchedulingAppId(interview.applicationId)}
+                      >
+                        Reschedule
+                      </button>
+                      {interview.status === 'Scheduled' && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-soft btn-sm"
+                            onClick={() => onUpdateInterviewStatus(interview.id, 'Completed')}
+                          >
+                            <CheckCircle2 size={14} /> Mark Completed
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger-ghost btn-sm"
+                            onClick={() => onUpdateInterviewStatus(interview.id, 'Cancelled')}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {reviewedApplication && reviewState && (
         <CandidateDetailModal
           application={reviewedApplication}
@@ -613,11 +778,37 @@ export function EmployerDashboard({
           }
           seekerProfile={seekerProfile}
           savedResume={savedResume}
+          scheduledInterview={getInterviewForApp(reviewedApplication.id)}
           initialTab={reviewState.tab}
           onClose={() => setReviewState(null)}
           onUpdateStatus={onUpdateApplicationStatus}
           onSaveRecruiterNote={onSaveRecruiterNote}
+          onOpenSchedule={() => {
+            const targetId = reviewedApplication.id;
+            setReviewState(null);
+            setSchedulingAppId(targetId);
+          }}
           onToast={onToast}
+        />
+      )}
+
+      {schedulingApplication && (
+        <ScheduleInterviewModal
+          application={schedulingApplication}
+          job={getJob(schedulingApplication.jobId)}
+          company={
+            getJob(schedulingApplication.jobId)
+              ? getCompany(getJob(schedulingApplication.jobId)!.companyId)
+              : undefined
+          }
+          existingInterview={getInterviewForApp(schedulingApplication.id)}
+          defaultInterviewerName={user?.name}
+          onClose={() => setSchedulingAppId(null)}
+          onSave={(schedule, markShortlisted) => {
+            onSaveInterview(schedule, markShortlisted);
+            setSchedulingAppId(null);
+            setSection('interviews');
+          }}
         />
       )}
     </section>

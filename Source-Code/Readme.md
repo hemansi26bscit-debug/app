@@ -90,6 +90,10 @@ Professional job recruitment web application with a refined blue-and-white theme
   - **Resume Preview:** inline PDF viewer (when file bytes are stored locally) plus structured metadata fallback and one-click **Download**.
   - **Application Details:** role summary, salary band, visual hiring-stage stepper, cover note, **Shortlist / Select / Reject** decision controls, and private **Recruiter Evaluation Notes** persisted per application in `localStorage`.
 
+## Features (Phase 20)
+
+- **Interview Scheduling** (`src/components/ScheduleInterviewModal.tsx`, `src/utils/interview.ts`) — schedule and reschedule candidate interviews with **Date**, **Start Time**, **Duration**, **Format** (`Video Call`, `Phone Call`, `In-person`), **Meeting Link / Location** (including one-click video link generator & copy button), interviewer/host name, agenda notes, optional auto-shortlist, dedicated Employer **Interviews** tab (`Mark Completed` / `Cancel` / `Reschedule`), and live **Scheduled Interview** cards inside both the Candidate Applications Tracker and Candidate Review Modal.
+
 ## Getting Started
 
 ```powershell

@@ -38,6 +38,8 @@ import type {
   Application,
   ApplicationStatus,
   FilterState,
+  InterviewSchedule,
+  InterviewStatus,
   Job,
   JobCategory,
   SeekerProfile,
@@ -51,6 +53,7 @@ const STORAGE_KEYS = {
   favorites: 'jobora_favorite_jobs_v1',
   notes: 'jobora_saved_notes_v1',
   applications: 'jobora_applications_v1',
+  interviews: 'jobora_interviews_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
   profile: 'jobora_seeker_profile_v1',
@@ -134,6 +137,9 @@ export default function App() {
       ...app,
       status: normalizeApplicationStatus(app.status),
     }))
+  );
+  const [interviews, setInterviews] = useState<InterviewSchedule[]>(() =>
+    readStorage<InterviewSchedule[]>(STORAGE_KEYS.interviews, [])
   );
   const [user, setUser] = useState<AuthUser | null>(() =>
     readStorage<AuthUser | null>(STORAGE_KEYS.user, null)
@@ -297,6 +303,14 @@ export default function App() {
       // ignore storage errors
     }
   }, [applications]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.interviews, JSON.stringify(interviews));
+    } catch {
+      // ignore storage errors
+    }
+  }, [interviews]);
 
   useEffect(() => {
     try {
@@ -535,6 +549,38 @@ export default function App() {
       )
     );
     showToast(recruiterNote ? 'Recruiter evaluation note saved' : 'Recruiter note cleared');
+  };
+
+  const handleSaveInterview = (
+    schedule: InterviewSchedule,
+    markShortlisted: boolean
+  ) => {
+    setInterviews((prev) => {
+      const exists = prev.some((item) => item.id === schedule.id);
+      return exists
+        ? prev.map((item) => (item.id === schedule.id ? schedule : item))
+        : [schedule, ...prev];
+    });
+    if (markShortlisted) {
+      setApplications((prev) =>
+        prev.map((app) =>
+          app.id === schedule.applicationId && app.status === 'Applied'
+            ? { ...app, status: 'Shortlisted' }
+            : app
+        )
+      );
+    }
+    showToast(`Interview scheduled with ${schedule.candidateName}`);
+  };
+
+  const handleUpdateInterviewStatus = (
+    interviewId: string,
+    status: InterviewStatus
+  ) => {
+    setInterviews((prev) =>
+      prev.map((item) => (item.id === interviewId ? { ...item, status } : item))
+    );
+    showToast(`Interview marked as ${status}`);
   };
 
   const handleSeedSampleApplications = () => {
@@ -852,6 +898,7 @@ export default function App() {
               customJobIds={customJobIds}
               companies={COMPANIES}
               applications={applications}
+              interviews={interviews}
               seekerProfile={seekerProfile}
               savedResume={savedResume}
               onOpenPostJob={() => setPostJobOpen(true)}
@@ -859,6 +906,8 @@ export default function App() {
               onDeleteJob={handleDeleteJob}
               onUpdateApplicationStatus={handleUpdateApplicationStatus}
               onSaveRecruiterNote={handleSaveRecruiterNote}
+              onSaveInterview={handleSaveInterview}
+              onUpdateInterviewStatus={handleUpdateInterviewStatus}
               onSeedApplicants={handleSeedSampleApplications}
               onToast={showToast}
             />
@@ -1217,6 +1266,7 @@ export default function App() {
           {activeTab === 'applications' && (
             <ApplicationsView
               applications={applications}
+              interviews={interviews}
               jobs={allJobs}
               companies={COMPANIES}
               onExploreJobs={() => setActiveTab('jobs')}
@@ -1224,6 +1274,7 @@ export default function App() {
               onUpdateStatus={handleUpdateApplicationStatus}
               onWithdraw={handleWithdrawApplication}
               onSeedSample={handleSeedSampleApplications}
+              onToast={showToast}
             />
           )}
 

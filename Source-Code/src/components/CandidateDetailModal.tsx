@@ -23,6 +23,7 @@ import type {
   Application,
   ApplicationStatus,
   Company,
+  InterviewSchedule,
   Job,
   SeekerProfile,
   StoredResume,
@@ -31,6 +32,7 @@ import {
   getStatusBadgeClass,
   getStatusDescription,
 } from '../utils/applicationStatus';
+import { formatInterviewDate, formatInterviewTime, getInterviewStatusClass } from '../utils/interview';
 import { downloadResume, getFileExtension } from '../utils/resume';
 
 interface CandidateDetailModalProps {
@@ -39,10 +41,12 @@ interface CandidateDetailModalProps {
   company: Company | undefined;
   seekerProfile: SeekerProfile;
   savedResume: StoredResume | null;
+  scheduledInterview?: InterviewSchedule | null;
   initialTab?: 'profile' | 'resume' | 'application';
   onClose: () => void;
   onUpdateStatus: (applicationId: string, status: ApplicationStatus) => void;
   onSaveRecruiterNote: (applicationId: string, note: string) => void;
+  onOpenSchedule: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -54,10 +58,12 @@ export function CandidateDetailModal({
   company,
   seekerProfile,
   savedResume,
+  scheduledInterview,
   initialTab = 'profile',
   onClose,
   onUpdateStatus,
   onSaveRecruiterNote,
+  onOpenSchedule,
   onToast,
 }: CandidateDetailModalProps) {
   const [tab, setTab] = useState<ModalTab>(initialTab);
@@ -182,6 +188,14 @@ export function CandidateDetailModal({
           <div className="cdm-decision-bar">
             <span className="cdm-decision-label">Hiring decision:</span>
             <div className="emp-decision-actions">
+              <button
+                type="button"
+                className="btn btn-sm cdm-ghost-btn"
+                onClick={onOpenSchedule}
+              >
+                <Calendar size={14} />{' '}
+                {scheduledInterview?.status === 'Scheduled' ? 'Reschedule' : 'Schedule Interview'}
+              </button>
               <button
                 type="button"
                 className={`btn btn-sm ${application.status === 'Shortlisted' ? 'btn-soft' : 'cdm-ghost-btn'}`}
@@ -479,6 +493,28 @@ export function CandidateDetailModal({
                   {application.coverNote || 'No cover note was included with this submission.'}
                 </p>
               </div>
+
+              {scheduledInterview && (
+                <div className="interview-inline-callout">
+                  <div className="interview-callout-head">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Calendar size={15} />
+                      <strong>Interview {scheduledInterview.status}</strong>
+                    </span>
+                    <span className={getInterviewStatusClass(scheduledInterview.status)}>
+                      {scheduledInterview.format}
+                    </span>
+                  </div>
+                  <p className="tabular">
+                    <strong>{formatInterviewDate(scheduledInterview.date)}</strong> at{' '}
+                    <strong>{formatInterviewTime(scheduledInterview.time)}</strong> (
+                    {scheduledInterview.duration}) · Host: {scheduledInterview.interviewerName}
+                  </p>
+                  <p className="interview-meeting-text" style={{ marginTop: 4 }}>
+                    {scheduledInterview.meetingDetails}
+                  </p>
+                </div>
+              )}
 
               <div className="cdm-section">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>

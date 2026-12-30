@@ -138,3 +138,23 @@ export interface SeekerProfile {
   education: EducationItem[];
   experience: ExperienceItem[];
 }
+
+export type InterviewFormat = 'Video Call' | 'Phone Call' | 'In-person';
+
+export type InterviewStatus = 'Scheduled' | 'Completed' | 'Cancelled';
+
+export interface InterviewSchedule {
+  id: string;
+  applicationId: string;
+  jobId: string;
+  candidateName: string;
+  candidateEmail: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  duration: string;
+  format: InterviewFormat;
+  meetingDetails: string;
+  interviewerName: string;
+  agenda: string;
+  status: InterviewStatus;
+}

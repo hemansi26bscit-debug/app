@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   Calendar,
   CheckCircle2,
+  Copy,
   FileText,
   Mail,
   MapPin,
@@ -13,15 +14,27 @@ import {
   XCircle,
 } from 'lucide-react';
 import { formatSalaryRange } from '../data/jobs';
-import type { Application, ApplicationStatus, Company, Job } from '../types/job';
+import type {
+  Application,
+  ApplicationStatus,
+  Company,
+  InterviewSchedule,
+  Job,
+} from '../types/job';
 import {
   ALL_APPLICATION_STATUSES,
   getStatusBadgeClass,
   getStatusDescription,
 } from '../utils/applicationStatus';
+import {
+  formatInterviewDate,
+  formatInterviewTime,
+  getInterviewStatusClass,
+} from '../utils/interview';
 
 interface ApplicationsViewProps {
   applications: Application[];
+  interviews: InterviewSchedule[];
   jobs: Job[];
   companies: Company[];
   onExploreJobs: () => void;
@@ -29,12 +42,14 @@ interface ApplicationsViewProps {
   onUpdateStatus: (applicationId: string, status: ApplicationStatus) => void;
   onWithdraw: (applicationId: string) => void;
   onSeedSample: () => void;
+  onToast: (msg: string) => void;
 }
 
 type StatusFilter = 'all' | ApplicationStatus;
 
 export function ApplicationsView({
   applications,
+  interviews,
   jobs,
   companies,
   onExploreJobs,
@@ -42,6 +57,7 @@ export function ApplicationsView({
   onUpdateStatus,
   onWithdraw,
   onSeedSample,
+  onToast,
 }: ApplicationsViewProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
@@ -361,6 +377,49 @@ export function ApplicationsView({
                         </span>
                       </span>
                     </div>
+
+                    {(() => {
+                      const interview =
+                        interviews.find(
+                          (i) => i.applicationId === app.id && i.status !== 'Cancelled'
+                        ) ?? null;
+                      if (!interview) return null;
+                      return (
+                        <div className="interview-inline-callout">
+                          <div className="interview-callout-head">
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <Calendar size={15} />
+                              <strong>Interview {interview.status}</strong>
+                            </span>
+                            <span className={getInterviewStatusClass(interview.status)}>
+                              {interview.format}
+                            </span>
+                          </div>
+                          <p className="tabular">
+                            <strong>{formatInterviewDate(interview.date)}</strong> at{' '}
+                            <strong>{formatInterviewTime(interview.time)}</strong> (
+                            {interview.duration}) · Host: {interview.interviewerName}
+                          </p>
+                          <div className="interview-meeting-row" style={{ marginTop: 6 }}>
+                            <span className="interview-meeting-text">{interview.meetingDetails}</span>
+                            <button
+                              type="button"
+                              className="forgot-link-btn"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(interview.meetingDetails);
+                                onToast('Meeting details copied');
+                              }}
+                            >
+                              <Copy size={12} /> Copy
+                            </button>
+                          </div>
+                          {interview.agenda && (
+                            <p className="interview-agenda-text">{interview.agenda}</p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {app.coverNote && (
                       <p className="application-note">“{app.coverNote}”</p>
