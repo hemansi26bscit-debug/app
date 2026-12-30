@@ -17,6 +17,7 @@ import { Footer } from './components/Footer';
 import { HeroSearch } from './components/HeroSearch';
 import { JobCard } from './components/JobCard';
 import { JobDetailPanel } from './components/JobDetailPanel';
+import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { PostJobModal } from './components/PostJobModal';
 import { SplashScreen } from './components/SplashScreen';
@@ -82,7 +83,7 @@ export default function App() {
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [page, setPage] = useState<'welcome' | 'login' | 'app'>('welcome');
   const [authModalMode, setAuthModalMode] = useState<AuthMode | null>(null);
   const [splashKey, setSplashKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -100,7 +101,8 @@ export default function App() {
     setUser(authenticatedUser);
     setUserMode(authenticatedUser.role);
     setAuthModalMode(null);
-    setShowWelcome(false);
+    setPage('app');
+    window.scrollTo({ top: 0 });
     showToast(
       mode === 'signup'
         ? `Welcome to JOBORA, ${authenticatedUser.name.split(' ')[0]}!`
@@ -110,7 +112,7 @@ export default function App() {
 
   const handleSignOut = () => {
     setUser(null);
-    setShowWelcome(true);
+    setPage('welcome');
     showToast('Signed out successfully');
   };
 
@@ -328,20 +330,35 @@ export default function App() {
         <SplashScreen key={splashKey} onComplete={handleSplashComplete} />
       )}
 
-      {showWelcome ? (
+      {page === 'welcome' && (
         <WelcomeScreen
           totalJobs={allJobs.length}
           verifiedCompaniesCount={verifiedCompaniesCount}
           remoteCount={remoteCount}
           onGetStarted={() => {
-            setShowWelcome(false);
+            setPage('app');
             window.scrollTo({ top: 0 });
           }}
-          onOpenLogin={() => setAuthModalMode('login')}
+          onOpenLogin={() => {
+            setPage('login');
+            window.scrollTo({ top: 0 });
+          }}
           onOpenSignup={() => setAuthModalMode('signup')}
           onReplayIntro={handleReplaySplash}
         />
-      ) : (
+      )}
+
+      {page === 'login' && (
+        <LoginPage
+          onBack={() => setPage('welcome')}
+          onSuccess={(authenticatedUser) =>
+            handleAuthenticate(authenticatedUser, 'login')
+          }
+          onOpenSignup={() => setAuthModalMode('signup')}
+        />
+      )}
+
+      {page === 'app' && (
         <div className={`app-shell ${showSplash ? '' : 'app-reveal'}`}>
       <Navbar
         activeTab={activeTab}
@@ -362,7 +379,10 @@ export default function App() {
         applicationsCount={applications.length}
         user={user}
         onOpenPostJob={() => setPostJobOpen(true)}
-        onOpenAuth={() => setAuthModalMode('login')}
+        onOpenAuth={() => {
+          setPage('login');
+          window.scrollTo({ top: 0 });
+        }}
         onSignOut={handleSignOut}
       />
 
@@ -582,7 +602,11 @@ export default function App() {
         }}
         onOpenPostJob={() => setPostJobOpen(true)}
         onReplaySplash={handleReplaySplash}
-        onShowWelcome={() => setShowWelcome(true)}
+        onShowWelcome={() => setPage('welcome')}
+        onShowLogin={() => {
+          setPage('login');
+          window.scrollTo({ top: 0 });
+        }}
       />
 
       {applyModalJob && (

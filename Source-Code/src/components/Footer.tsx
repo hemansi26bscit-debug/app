@@ -6,6 +6,7 @@ interface FooterProps {
   onOpenPostJob: () => void;
   onReplaySplash: () => void;
   onShowWelcome: () => void;
+  onShowLogin: () => void;
 }
 
 export function Footer({
@@ -13,6 +14,7 @@ export function Footer({
   onOpenPostJob,
   onReplaySplash,
   onShowWelcome,
+  onShowLogin,
 }: FooterProps) {
   return (
     <footer className="footer">
@@ -43,6 +45,9 @@ export function Footer({
             </button>
             <button type="button" onClick={onOpenPostJob}>
               Post a Job
+            </button>
+            <button type="button" onClick={onShowLogin}>
+              Log In Page
             </button>
             <button type="button" onClick={onShowWelcome}>
               Welcome Screen

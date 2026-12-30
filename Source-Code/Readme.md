@@ -21,6 +21,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 - **Welcome Screen** (`src/components/WelcomeScreen.tsx`) — full-viewport split showcase combining crisp white typography with a sapphire blue preview panel featuring floating job & activity cards, live counts, and primary **Get Started**, **Log In**, and **Sign Up** actions.
 - **Demo Auth Modal** (`src/components/AuthModal.tsx`) — tabbed Log In / Sign Up modal with validation, password visibility toggle, Candidate/Recruiter role selection, Navbar user avatar chip + Sign Out, and local browser session persistence (passwords are never stored).
 
+## Features (Phase 4)
+
+- **Secure Login Page** (`src/components/LoginPage.tsx`) — dedicated split-panel login experience featuring a sapphire security overview sidebar, validated email & password form, show/hide password toggle, Caps Lock warning, retry cooldown safeguard, **Remember my email** option (email only — never password), Candidate/Recruiter toggle, and an interactive **Forgot password?** reset request flow with confirmation state and resend timer.
+
 ## Getting Started
 
 ```powershell
