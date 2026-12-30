@@ -114,6 +114,13 @@ Professional job recruitment web application with a refined blue-and-white theme
   - **Jobs:** moderation queue (`Approved`, `Flagged`, `Removed`) with direct **View** deep links.
   - **Reports:** safety & quality report queue with priority pills (`High`, `Medium`, `Low`) and `Investigate`, `Resolve`, and `Dismiss` workflow — all persisted in `localStorage`.
 
+## Features (Phase 25 — Integration, Database, Auth & PWA)
+
+- **Unified Database Service** (`src/services/db.ts`) — schema-versioned local snapshot store (`jobora_unified_db_v1`) connecting all modules, with storage metrics, **Backup JSON** export, and **Reset Demo DB** right inside the Admin Dashboard.
+- **Salted Auth Service** (`src/services/auth.ts`) — Web Crypto SHA-256 salted credential hashing and session token lifecycle (local client-side demo; no external server required).
+- **Live Cross-Module Sync** — Admin employer verification overrides reflect immediately across `Companies`, `CompanyProfilePage`, `JobCard`, and `JobDetailsPage`; Admin job removal hides listings from public search/dashboards; newly registered/verified accounts sync straight into the Admin Users table.
+- **Mobile PWA & Build Optimization** (`public/manifest.webmanifest`, `vite.config.ts`) — installable web app manifest, blue theme color, overflow-safe mobile CSS, and Vite vendor code-splitting (`react` / `icons` chunks).
+
 ## Getting Started
 
 ```powershell

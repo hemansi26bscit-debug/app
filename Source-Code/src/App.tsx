@@ -34,6 +34,8 @@ import { SeekerDashboard } from './components/SeekerDashboard';
 import { SplashScreen } from './components/SplashScreen';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { COMPANIES, INITIAL_JOBS } from './data/jobs';
+import { authService } from './services/auth';
+import { dbService } from './services/db';
 import { stripDataUrlForStorage } from './utils/resume';
 import { normalizeApplicationStatus } from './utils/applicationStatus';
 import type {
@@ -353,7 +355,41 @@ export default function App() {
     }
   };
 
+  const syncUserToAdminDirectory = (account: AuthUser) => {
+    setAdminUsers((prev) => {
+      const normalized = account.email.trim().toLowerCase();
+      if (prev.some((u) => u.email.toLowerCase() === normalized)) {
+        return prev.map((u) =>
+          u.email.toLowerCase() === normalized
+            ? {
+                ...u,
+                name: account.name || u.name,
+                verified: account.verified ?? u.verified,
+                role: account.role,
+              }
+            : u
+        );
+      }
+      return [
+        {
+          id: `usr-${Date.now()}`,
+          name: account.name,
+          email: account.email,
+          role: account.role,
+          headline: account.headline || account.companyName || (account.role === 'recruiter' ? 'Employer' : 'Job Seeker'),
+          joinedAt: account.createdAt,
+          verified: Boolean(account.verified),
+          status: 'Active',
+          applicationsCount: 0,
+        },
+        ...prev,
+      ];
+    });
+  };
+
   const handleAuthenticate = (authenticatedUser: AuthUser, mode: AuthMode) => {
+    void authService.registerAccount(authenticatedUser);
+    syncUserToAdminDirectory(authenticatedUser);
     setUser(authenticatedUser);
     setUserMode(authenticatedUser.role);
     setSeekerProfile((prev) => ({
@@ -388,6 +424,8 @@ export default function App() {
   };
 
   const handleRegistrationComplete = (registeredUser: AuthUser) => {
+    void authService.registerAccount(registeredUser);
+    syncUserToAdminDirectory(registeredUser);
     setPendingOtpUser(registeredUser);
     setPage('otp');
     window.scrollTo({ top: 0 });
@@ -395,6 +433,8 @@ export default function App() {
   };
 
   const handleOtpVerified = (verifiedUser: AuthUser, channel: 'email' | 'mobile') => {
+    void authService.registerAccount(verifiedUser);
+    syncUserToAdminDirectory(verifiedUser);
     setUser(verifiedUser);
     setUserMode(verifiedUser.role);
     setSeekerProfile((prev) => ({
@@ -417,12 +457,74 @@ export default function App() {
   };
 
   const handleSignOut = () => {
+    authService.clearSession();
     setUser(null);
     setPage('welcome');
     showToast('Signed out successfully');
   };
 
-  const allJobs = useMemo(() => [...customJobs, ...INITIAL_JOBS], [customJobs]);
+  const effectiveCompanies = useMemo(
+    () =>
+      COMPANIES.map((c) => ({
+        ...c,
+        verified: employerVerifiedOverrides[c.id] ?? c.verified,
+      })),
+    [employerVerifiedOverrides]
+  );
+
+  const allJobs = useMemo(
+    () =>
+      [...customJobs, ...INITIAL_JOBS].filter(
+        (job) => (jobModeration[job.id] ?? 'Approved') !== 'Removed'
+      ),
+    [customJobs, jobModeration]
+  );
+
+  const allJobsIncludingModerated = useMemo(
+    () => [...customJobs, ...INITIAL_JOBS],
+    [customJobs]
+  );
+
+  // Sync unified database snapshot on every change
+  useEffect(() => {
+    dbService.saveSnapshot({
+      customJobs,
+      savedIds,
+      favoriteIds,
+      savedNotes,
+      applications,
+      interviews,
+      conversations,
+      notifications,
+      followedCompanyIds,
+      adminUsers,
+      adminReports,
+      jobModeration,
+      employerStatuses,
+      employerVerifiedOverrides,
+      user,
+      savedResume: savedResume ? stripDataUrlForStorage(savedResume) : null,
+      seekerProfile,
+    });
+  }, [
+    customJobs,
+    savedIds,
+    favoriteIds,
+    savedNotes,
+    applications,
+    interviews,
+    conversations,
+    notifications,
+    followedCompanyIds,
+    adminUsers,
+    adminReports,
+    jobModeration,
+    employerStatuses,
+    employerVerifiedOverrides,
+    user,
+    savedResume,
+    seekerProfile,
+  ]);
 
   useEffect(() => {
     try {
@@ -603,7 +705,7 @@ export default function App() {
   const showToast = (msg: string) => setToast(msg);
 
   const getCompany = (companyId: string) =>
-    COMPANIES.find((c) => c.id === companyId) ?? COMPANIES[0];
+    effectiveCompanies.find((c) => c.id === companyId) ?? effectiveCompanies[0];
 
   const appliedJobIds = useMemo(
     () => new Set(applications.map((a) => a.jobId)),
@@ -1906,12 +2008,17 @@ export default function App() {
           {activeTab === 'admin' && (
             <AdminDashboard
               users={adminUsers}
-              companies={COMPANIES}
+              companies={effectiveCompanies}
               employerStatuses={employerStatuses}
               employerVerifiedOverrides={employerVerifiedOverrides}
-              jobs={allJobs}
+              jobs={allJobsIncludingModerated}
               jobModeration={jobModeration}
               reports={adminReports}
+              dbStats={{
+                ...dbService.getStorageStats(),
+                registeredAuthCount: authService.getRegisteredCount(),
+                activeSession: Boolean(authService.getSession() || user),
+              }}
               onToggleUserVerified={(userId) => {
                 setAdminUsers((prev) =>
                   prev.map((u) => (u.id === userId ? { ...u, verified: !u.verified } : u))
@@ -1934,7 +2041,7 @@ export default function App() {
               }}
               onToggleEmployerVerified={(companyId, current) => {
                 setEmployerVerifiedOverrides((prev) => ({ ...prev, [companyId]: !current }));
-                showToast(!current ? 'Employer verified' : 'Employer verification revoked');
+                showToast(!current ? 'Employer verified across JOBORA' : 'Employer verification revoked');
               }}
               onToggleEmployerStatus={(companyId) => {
                 setEmployerStatuses((prev) => ({
@@ -1953,6 +2060,32 @@ export default function App() {
                   prev.map((r) => (r.id === reportId ? { ...r, status } : r))
                 );
                 showToast(`Report updated to ${status}`);
+              }}
+              onExportDatabaseBackup={() => {
+                dbService.exportJson({
+                  customJobs,
+                  savedIds,
+                  favoriteIds,
+                  savedNotes,
+                  applications,
+                  interviews,
+                  conversations,
+                  notifications,
+                  followedCompanyIds,
+                  adminUsers,
+                  adminReports,
+                  jobModeration,
+                  employerStatuses,
+                  employerVerifiedOverrides,
+                  user,
+                  savedResume: savedResume ? stripDataUrlForStorage(savedResume) : null,
+                  seekerProfile,
+                });
+                showToast('Exported complete JOBORA database backup (JSON)');
+              }}
+              onResetDatabase={() => {
+                dbService.clearAll();
+                window.location.reload();
               }}
               onToast={showToast}
             />

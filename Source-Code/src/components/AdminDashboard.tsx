@@ -37,6 +37,7 @@ interface AdminDashboardProps {
   jobs: Job[];
   jobModeration: Record<string, JobModerationStatus>;
   reports: AdminReport[];
+  dbStats: { keysCount: number; approxKb: number; registeredAuthCount: number; activeSession: boolean };
   onToggleUserVerified: (userId: string) => void;
   onToggleUserStatus: (userId: string) => void;
   onDeleteUser: (userId: string) => void;
@@ -45,6 +46,8 @@ interface AdminDashboardProps {
   onSetJobModeration: (jobId: string, status: JobModerationStatus) => void;
   onInspectJob: (jobId: string) => void;
   onUpdateReportStatus: (reportId: string, status: ReportStatus) => void;
+  onExportDatabaseBackup: () => void;
+  onResetDatabase: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -58,6 +61,7 @@ export function AdminDashboard({
   jobs,
   jobModeration,
   reports,
+  dbStats,
   onToggleUserVerified,
   onToggleUserStatus,
   onDeleteUser,
@@ -66,6 +70,8 @@ export function AdminDashboard({
   onSetJobModeration,
   onInspectJob,
   onUpdateReportStatus,
+  onExportDatabaseBackup,
+  onResetDatabase,
   onToast,
 }: AdminDashboardProps) {
   const [tab, setTab] = useState<AdminTab>('users');
@@ -747,6 +753,37 @@ export function AdminDashboard({
           </div>
         </div>
       )}
+
+      {/* Unified Database & System Health Bar */}
+      <div className="admin-db-bar">
+        <div className="admin-db-info">
+          <div className="admin-db-status-dot" aria-hidden="true" />
+          <div>
+            <strong>Unified Local Database &amp; Auth API Connected</strong>
+            <span className="tabular">
+              {dbStats.keysCount} storage keys · ~{dbStats.approxKb} KB used ·{' '}
+              {dbStats.registeredAuthCount} hashed accounts · Session{' '}
+              {dbStats.activeSession ? 'Active' : 'Guest'}
+            </span>
+          </div>
+        </div>
+        <div className="admin-row-actions">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onExportDatabaseBackup}
+          >
+            <Download size={14} /> Backup JSON
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger-ghost btn-sm"
+            onClick={onResetDatabase}
+          >
+            <Trash2 size={14} /> Reset Demo DB
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
