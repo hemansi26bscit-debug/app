@@ -99,6 +99,7 @@ export type ActiveTab =
   | 'jobs'
   | 'saved'
   | 'applications'
+  | 'messages'
   | 'companies'
   | 'profile';
 
@@ -157,4 +158,27 @@ export interface InterviewSchedule {
   interviewerName: string;
   agenda: string;
   status: InterviewStatus;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderRole: UserMode;
+  senderName: string;
+  text: string;
+  timestamp: string;
+  readByCandidate: boolean;
+  readByRecruiter: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  jobId: string;
+  jobTitle: string;
+  companyName: string;
+  companyInitials: string;
+  candidateName: string;
+  candidateEmail: string;
+  recruiterName: string;
+  messages: ChatMessage[];
+  updatedAt: number;
 }

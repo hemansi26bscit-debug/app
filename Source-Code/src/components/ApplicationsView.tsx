@@ -7,6 +7,7 @@ import {
   FileText,
   Mail,
   MapPin,
+  MessageSquare,
   Search,
   Sparkles,
   Trash2,
@@ -41,6 +42,7 @@ interface ApplicationsViewProps {
   onOpenJobDetails: (jobId: string) => void;
   onUpdateStatus: (applicationId: string, status: ApplicationStatus) => void;
   onWithdraw: (applicationId: string) => void;
+  onMessageEmployer: (application: Application) => void;
   onSeedSample: () => void;
   onToast: (msg: string) => void;
 }
@@ -56,6 +58,7 @@ export function ApplicationsView({
   onOpenJobDetails,
   onUpdateStatus,
   onWithdraw,
+  onMessageEmployer,
   onSeedSample,
   onToast,
 }: ApplicationsViewProps) {
@@ -316,6 +319,13 @@ export function ApplicationsView({
                             </option>
                           ))}
                         </select>
+                        <button
+                          type="button"
+                          className="btn btn-soft btn-sm"
+                          onClick={() => onMessageEmployer(app)}
+                        >
+                          <MessageSquare size={14} /> Message
+                        </button>
                         <button
                           type="button"
                           className="btn btn-danger-ghost btn-sm"

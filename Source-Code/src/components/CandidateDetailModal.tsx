@@ -10,6 +10,7 @@ import {
   Linkedin,
   Mail,
   MapPin,
+  MessageSquare,
   Phone,
   Save,
   Sparkles,
@@ -47,6 +48,7 @@ interface CandidateDetailModalProps {
   onUpdateStatus: (applicationId: string, status: ApplicationStatus) => void;
   onSaveRecruiterNote: (applicationId: string, note: string) => void;
   onOpenSchedule: () => void;
+  onMessageCandidate: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -64,6 +66,7 @@ export function CandidateDetailModal({
   onUpdateStatus,
   onSaveRecruiterNote,
   onOpenSchedule,
+  onMessageCandidate,
   onToast,
 }: CandidateDetailModalProps) {
   const [tab, setTab] = useState<ModalTab>(initialTab);
@@ -188,6 +191,13 @@ export function CandidateDetailModal({
           <div className="cdm-decision-bar">
             <span className="cdm-decision-label">Hiring decision:</span>
             <div className="emp-decision-actions">
+              <button
+                type="button"
+                className="btn btn-sm cdm-ghost-btn"
+                onClick={onMessageCandidate}
+              >
+                <MessageSquare size={14} /> Message
+              </button>
               <button
                 type="button"
                 className="btn btn-sm cdm-ghost-btn"

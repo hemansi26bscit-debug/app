@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Plus,
   User,
   X,
@@ -22,6 +23,7 @@ interface NavbarProps {
   onUserModeChange: (mode: UserMode) => void;
   savedCount: number;
   applicationsCount: number;
+  unreadMessagesCount: number;
   user: AuthUser | null;
   onOpenPostJob: () => void;
   onOpenAuth: () => void;
@@ -61,6 +63,7 @@ export function Navbar({
   onUserModeChange,
   savedCount,
   applicationsCount,
+  unreadMessagesCount,
   user,
   onOpenPostJob,
   onOpenAuth,
@@ -142,7 +145,18 @@ export function Navbar({
             <FileText size={16} />
             Applications
             {applicationsCount > 0 && (
-              <span className="nav-badge tabular">{applicationsCount}</span>
+              <span className="nav-badge subtle tabular">{applicationsCount}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`nav-link ${activeTab === 'messages' ? 'active' : ''}`}
+            onClick={() => handleNav('messages')}
+          >
+            <MessageSquare size={16} />
+            Messages
+            {unreadMessagesCount > 0 && (
+              <span className="nav-badge tabular">{unreadMessagesCount}</span>
             )}
           </button>
           <button
@@ -259,6 +273,14 @@ export function Navbar({
           onClick={() => handleNav('applications')}
         >
           <FileText size={16} /> Applications ({applicationsCount})
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${activeTab === 'messages' ? 'active' : ''}`}
+          onClick={() => handleNav('messages')}
+        >
+          <MessageSquare size={16} /> Messages
+          {unreadMessagesCount > 0 ? ` (${unreadMessagesCount})` : ''}
         </button>
         <button
           type="button"

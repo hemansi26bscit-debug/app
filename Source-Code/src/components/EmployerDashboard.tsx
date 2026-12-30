@@ -11,6 +11,7 @@ import {
   FileText,
   Mail,
   MapPin,
+  MessageSquare,
   Phone,
   Plus,
   Save,
@@ -63,6 +64,7 @@ interface EmployerDashboardProps {
   onSaveRecruiterNote: (applicationId: string, note: string) => void;
   onSaveInterview: (interview: InterviewSchedule, markShortlisted: boolean) => void;
   onUpdateInterviewStatus: (interviewId: string, status: InterviewStatus) => void;
+  onMessageCandidate: (application: Application) => void;
   onSeedApplicants: () => void;
   onToast: (msg: string) => void;
 }
@@ -85,6 +87,7 @@ export function EmployerDashboard({
   onSaveRecruiterNote,
   onSaveInterview,
   onUpdateInterviewStatus,
+  onMessageCandidate,
   onSeedApplicants,
   onToast,
 }: EmployerDashboardProps) {
@@ -587,6 +590,13 @@ export function EmployerDashboard({
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
+                              onClick={() => onMessageCandidate(app)}
+                            >
+                              <MessageSquare size={14} /> Message
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
                               onClick={() => setSchedulingAppId(app.id)}
                             >
                               <Calendar size={14} />{' '}
@@ -787,6 +797,10 @@ export function EmployerDashboard({
             const targetId = reviewedApplication.id;
             setReviewState(null);
             setSchedulingAppId(targetId);
+          }}
+          onMessageCandidate={() => {
+            setReviewState(null);
+            onMessageCandidate(reviewedApplication);
           }}
           onToast={onToast}
         />

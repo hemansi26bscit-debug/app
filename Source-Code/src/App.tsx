@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   CheckCircle2,
@@ -20,6 +20,7 @@ import { JobCard } from './components/JobCard';
 import { JobDetailPanel } from './components/JobDetailPanel';
 import { JobDetailsPage } from './components/JobDetailsPage';
 import { LoginPage } from './components/LoginPage';
+import { MessagingView } from './components/MessagingView';
 import { Navbar } from './components/Navbar';
 import { OtpVerificationPage } from './components/OtpVerificationPage';
 import { PostJobModal } from './components/PostJobModal';
@@ -37,6 +38,8 @@ import type {
   ActiveTab,
   Application,
   ApplicationStatus,
+  ChatMessage,
+  Conversation,
   FilterState,
   InterviewSchedule,
   InterviewStatus,
@@ -54,10 +57,13 @@ const STORAGE_KEYS = {
   notes: 'jobora_saved_notes_v1',
   applications: 'jobora_applications_v1',
   interviews: 'jobora_interviews_v1',
+  conversations: 'jobora_conversations_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
   profile: 'jobora_seeker_profile_v1',
 };
+
+const REALTIME_CHANNEL_NAME = 'jobora_messages_channel_v1';
 
 const DEFAULT_PROFILE: SeekerProfile = {
   photoDataUrl: null,
@@ -141,6 +147,17 @@ export default function App() {
   const [interviews, setInterviews] = useState<InterviewSchedule[]>(() =>
     readStorage<InterviewSchedule[]>(STORAGE_KEYS.interviews, [])
   );
+  const [conversations, setConversations] = useState<Conversation[]>(() =>
+    readStorage<Conversation[]>(STORAGE_KEYS.conversations, [])
+  );
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [typingInfo, setTypingInfo] = useState<{
+    conversationId: string;
+    senderRole: UserMode;
+    senderName: string;
+  } | null>(null);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const typingTimerRef = useRef<number | null>(null);
   const [user, setUser] = useState<AuthUser | null>(() =>
     readStorage<AuthUser | null>(STORAGE_KEYS.user, null)
   );
@@ -311,6 +328,62 @@ export default function App() {
       // ignore storage errors
     }
   }, [interviews]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.conversations, JSON.stringify(conversations));
+    } catch {
+      // ignore storage errors
+    }
+  }, [conversations]);
+
+  // Real-time cross-tab sync via BroadcastChannel + storage fallback
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEYS.conversations && e.newValue) {
+        try {
+          setConversations(JSON.parse(e.newValue) as Conversation[]);
+        } catch {
+          // ignore malformed payload
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(REALTIME_CHANNEL_NAME);
+      channelRef.current = ch;
+      ch.onmessage = (event) => {
+        const data = event.data as
+          | { type: 'SYNC_CONVERSATIONS'; conversations: Conversation[] }
+          | { type: 'TYPING'; conversationId: string; senderRole: UserMode; senderName: string };
+
+        if (data?.type === 'SYNC_CONVERSATIONS' && Array.isArray(data.conversations)) {
+          setConversations(data.conversations);
+        } else if (data?.type === 'TYPING') {
+          setTypingInfo({
+            conversationId: data.conversationId,
+            senderRole: data.senderRole,
+            senderName: data.senderName,
+          });
+          if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+          typingTimerRef.current = window.setTimeout(() => setTypingInfo(null), 2200);
+        }
+      };
+
+      return () => {
+        window.removeEventListener('storage', handleStorage);
+        if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+        ch.close();
+        channelRef.current = null;
+      };
+    }
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -583,6 +656,211 @@ export default function App() {
     showToast(`Interview marked as ${status}`);
   };
 
+  const broadcastConversations = (next: Conversation[]) => {
+    channelRef.current?.postMessage({ type: 'SYNC_CONVERSATIONS', conversations: next });
+  };
+
+  const currentChatName =
+    user?.name || (userMode === 'recruiter' ? 'Hiring Team' : seekerProfile.fullName);
+
+  const handleSendMessage = (conversationId: string, text: string) => {
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      senderRole: userMode,
+      senderName: currentChatName,
+      text,
+      timestamp: new Date().toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
+      readByCandidate: userMode === 'candidate',
+      readByRecruiter: userMode === 'recruiter',
+    };
+
+    setConversations((prev) => {
+      const next = prev.map((conv) =>
+        conv.id === conversationId
+          ? {
+              ...conv,
+              messages: [...conv.messages, newMsg],
+              updatedAt: Date.now(),
+            }
+          : conv
+      );
+      broadcastConversations(next);
+      return next;
+    });
+  };
+
+  const handleTyping = (conversationId: string) => {
+    channelRef.current?.postMessage({
+      type: 'TYPING',
+      conversationId,
+      senderRole: userMode,
+      senderName: currentChatName.split(' ')[0],
+    });
+  };
+
+  const handleMarkConversationRead = (conversationId: string) => {
+    setConversations((prev) => {
+      let changed = false;
+      const next = prev.map((conv) => {
+        if (conv.id !== conversationId) return conv;
+        const messages = conv.messages.map((msg) => {
+          if (userMode === 'candidate' && !msg.readByCandidate) {
+            changed = true;
+            return { ...msg, readByCandidate: true };
+          }
+          if (userMode === 'recruiter' && !msg.readByRecruiter) {
+            changed = true;
+            return { ...msg, readByRecruiter: true };
+          }
+          return msg;
+        });
+        return changed ? { ...conv, messages } : conv;
+      });
+      if (changed) {
+        broadcastConversations(next);
+        return next;
+      }
+      return prev;
+    });
+  };
+
+  const handleOpenConversationForApplication = (app: Application) => {
+    const existing = conversations.find((c) => c.id === `conv-${app.id}`);
+    if (existing) {
+      setActiveConversationId(existing.id);
+    } else {
+      const job = allJobs.find((j) => j.id === app.jobId);
+      const company = job ? getCompany(job.companyId) : COMPANIES[0];
+      const newConv: Conversation = {
+        id: `conv-${app.id}`,
+        jobId: app.jobId,
+        jobTitle: job?.title ?? 'Open Role',
+        companyName: company.name,
+        companyInitials: company.initials,
+        candidateName: app.fullName,
+        candidateEmail: app.email,
+        recruiterName: `${company.name} Hiring Team`,
+        messages: [
+          {
+            id: `msg-init-${Date.now()}`,
+            senderRole: userMode,
+            senderName: currentChatName,
+            text:
+              userMode === 'recruiter'
+                ? `Hi ${app.fullName.split(' ')[0]}, thanks for applying to ${job?.title ?? 'our role'} at ${company.name}! Let us know when you’re free to connect.`
+                : `Hello! I recently applied for the ${job?.title ?? 'open'} position and would love to stay connected about next steps.`,
+            timestamp: new Date().toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+            }),
+            readByCandidate: userMode === 'candidate',
+            readByRecruiter: userMode === 'recruiter',
+          },
+        ],
+        updatedAt: Date.now(),
+      };
+      setConversations((prev) => {
+        const next = [newConv, ...prev];
+        broadcastConversations(next);
+        return next;
+      });
+      setActiveConversationId(newConv.id);
+    }
+    setFullDetailJobId(null);
+    setActiveTab('messages');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSeedSampleConversations = () => {
+    const now = Date.now();
+    const samples: Conversation[] = [
+      {
+        id: 'conv-sample-1',
+        jobId: 'job-01',
+        jobTitle: 'Senior Frontend Engineer',
+        companyName: 'Meridian Cloud',
+        companyInitials: 'MC',
+        candidateName: user?.name || seekerProfile.fullName,
+        candidateEmail: user?.email || seekerProfile.email,
+        recruiterName: 'Sarah Jenkins',
+        updatedAt: now,
+        messages: [
+          {
+            id: 'm1',
+            senderRole: 'recruiter',
+            senderName: 'Sarah Jenkins',
+            text: 'Hi! Our engineering team really enjoyed reviewing your React & TypeScript experience for the Senior Frontend Engineer role.',
+            timestamp: '10:12 AM',
+            readByCandidate: false,
+            readByRecruiter: true,
+          },
+          {
+            id: 'm2',
+            senderRole: 'recruiter',
+            senderName: 'Sarah Jenkins',
+            text: 'Would you be open to a 45-minute technical intro later this week?',
+            timestamp: '10:13 AM',
+            readByCandidate: false,
+            readByRecruiter: true,
+          },
+        ],
+      },
+      {
+        id: 'conv-sample-2',
+        jobId: 'job-03',
+        jobTitle: 'Staff Machine Learning Engineer',
+        companyName: 'Cobalt Health AI',
+        companyInitials: 'CH',
+        candidateName: user?.name || seekerProfile.fullName,
+        candidateEmail: user?.email || seekerProfile.email,
+        recruiterName: 'David Park',
+        updatedAt: now - 3600_000,
+        messages: [
+          {
+            id: 'm3',
+            senderRole: 'candidate',
+            senderName: user?.name || seekerProfile.fullName,
+            text: 'Thank you for shortlisting my application! I am excited to discuss your clinical AI evaluation pipelines.',
+            timestamp: 'Yesterday',
+            readByCandidate: true,
+            readByRecruiter: true,
+          },
+          {
+            id: 'm4',
+            senderRole: 'recruiter',
+            senderName: 'David Park',
+            text: 'Fantastic — I will send over the video meeting link shortly.',
+            timestamp: 'Yesterday',
+            readByCandidate: false,
+            readByRecruiter: true,
+          },
+        ],
+      },
+    ];
+    setConversations(samples);
+    broadcastConversations(samples);
+    setActiveConversationId(samples[0].id);
+    showToast('Loaded sample real-time conversations');
+  };
+
+  const unreadMessagesCount = useMemo(
+    () =>
+      conversations.reduce(
+        (sum, conv) =>
+          sum +
+          conv.messages.filter((msg) =>
+            userMode === 'candidate'
+              ? msg.senderRole === 'recruiter' && !msg.readByCandidate
+              : msg.senderRole === 'candidate' && !msg.readByRecruiter
+          ).length,
+        0
+      ),
+    [conversations, userMode]
+  );
+
   const handleSeedSampleApplications = () => {
     const applicantName = user?.name || seekerProfile.fullName;
     const applicantEmail = user?.email || seekerProfile.email;
@@ -821,6 +1099,7 @@ export default function App() {
         }}
         savedCount={savedIds.length}
         applicationsCount={applications.length}
+        unreadMessagesCount={unreadMessagesCount}
         user={user}
         onOpenPostJob={() => setPostJobOpen(true)}
         onOpenAuth={() => {
@@ -908,6 +1187,7 @@ export default function App() {
               onSaveRecruiterNote={handleSaveRecruiterNote}
               onSaveInterview={handleSaveInterview}
               onUpdateInterviewStatus={handleUpdateInterviewStatus}
+              onMessageCandidate={handleOpenConversationForApplication}
               onSeedApplicants={handleSeedSampleApplications}
               onToast={showToast}
             />
@@ -1273,8 +1553,25 @@ export default function App() {
               onOpenJobDetails={(jobId) => openFullJobPage(jobId)}
               onUpdateStatus={handleUpdateApplicationStatus}
               onWithdraw={handleWithdrawApplication}
+              onMessageEmployer={handleOpenConversationForApplication}
               onSeedSample={handleSeedSampleApplications}
               onToast={showToast}
+            />
+          )}
+
+          {activeTab === 'messages' && (
+            <MessagingView
+              conversations={conversations}
+              activeConversationId={activeConversationId}
+              userMode={userMode}
+              currentUserName={currentChatName}
+              typingInfo={typingInfo}
+              onSelectConversation={(id) => setActiveConversationId(id)}
+              onSendMessage={handleSendMessage}
+              onTyping={handleTyping}
+              onMarkRead={handleMarkConversationRead}
+              onSeedConversations={handleSeedSampleConversations}
+              onInspectJob={(jobId) => openFullJobPage(jobId)}
             />
           )}
 

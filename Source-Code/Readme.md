@@ -94,6 +94,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Interview Scheduling** (`src/components/ScheduleInterviewModal.tsx`, `src/utils/interview.ts`) — schedule and reschedule candidate interviews with **Date**, **Start Time**, **Duration**, **Format** (`Video Call`, `Phone Call`, `In-person`), **Meeting Link / Location** (including one-click video link generator & copy button), interviewer/host name, agenda notes, optional auto-shortlist, dedicated Employer **Interviews** tab (`Mark Completed` / `Cancel` / `Reschedule`), and live **Scheduled Interview** cards inside both the Candidate Applications Tracker and Candidate Review Modal.
 
+## Features (Phase 21)
+
+- **Real-Time Messaging System** (`src/components/MessagingView.tsx`) — split-pane chat connecting Employers and Job Seekers with live **cross-tab synchronization** via `BroadcastChannel` + `localStorage` fallback, typing indicator animations, read receipts (`CheckCheck`), live unread count badges in the Navbar, role-tailored quick reply chips, conversation search, mobile thread navigation, and one-click **Message** buttons from `EmployerDashboard`, `CandidateDetailModal`, and `ApplicationsView`.
+
 ## Getting Started
 
 ```powershell
