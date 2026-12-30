@@ -34,6 +34,7 @@ import type {
   FilterState,
   Job,
   JobCategory,
+  StoredResume,
   UserMode,
 } from './types/job';
 
@@ -42,6 +43,7 @@ const STORAGE_KEYS = {
   saved: 'jobora_saved_jobs_v1',
   applications: 'jobora_applications_v1',
   user: 'jobora_user_v1',
+  resume: 'jobora_default_resume_v1',
 };
 
 const DEFAULT_FILTERS: FilterState = {
@@ -80,6 +82,9 @@ export default function App() {
   );
   const [user, setUser] = useState<AuthUser | null>(() =>
     readStorage<AuthUser | null>(STORAGE_KEYS.user, null)
+  );
+  const [savedResume, setSavedResume] = useState<StoredResume | null>(() =>
+    readStorage<StoredResume | null>(STORAGE_KEYS.resume, null)
   );
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -196,6 +201,18 @@ export default function App() {
       // ignore storage errors
     }
   }, [user]);
+
+  useEffect(() => {
+    try {
+      if (savedResume) {
+        localStorage.setItem(STORAGE_KEYS.resume, JSON.stringify(savedResume));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.resume);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedResume]);
 
   useEffect(() => {
     if (!toast) return;
@@ -580,6 +597,15 @@ export default function App() {
               companies={COMPANIES}
               savedIds={savedIds}
               applications={applications}
+              savedResume={savedResume}
+              onUploadResume={(resume) => {
+                setSavedResume(resume);
+                showToast(`Saved "${resume.name}" as your default resume`);
+              }}
+              onRemoveResume={() => {
+                setSavedResume(null);
+                showToast('Removed saved default resume');
+              }}
               onToggleSave={handleToggleSave}
               onQuickApply={(job) => setApplyModalJob(job)}
               onInspectJob={(jobId) => openFullJobPage(jobId)}
@@ -963,6 +989,9 @@ export default function App() {
         <ApplyModal
           job={applyModalJob}
           company={getCompany(applyModalJob.companyId)}
+          user={user}
+          savedResume={savedResume}
+          onSaveDefaultResume={(resume) => setSavedResume(resume)}
           onClose={() => setApplyModalJob(null)}
           onSubmit={handleSubmitApplication}
         />

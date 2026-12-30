@@ -53,6 +53,14 @@ export interface Job {
 
 export type ApplicationStatus = 'Submitted' | 'Under Review' | 'Interviewing' | 'Shortlisted';
 
+export interface StoredResume {
+  name: string;
+  sizeBytes: number;
+  sizeLabel: string;
+  extension: string;
+  uploadedAt: string;
+}
+
 export interface Application {
   id: string;
   jobId: string;
@@ -61,6 +69,7 @@ export interface Application {
   phone: string;
   portfolioUrl: string;
   resumeName: string;
+  resumeSizeLabel?: string;
   coverNote: string;
   appliedAt: string;
   status: ApplicationStatus;

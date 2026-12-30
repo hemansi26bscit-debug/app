@@ -134,7 +134,11 @@ export function ApplicationsView({
                     <Mail size={14} /> {app.email}
                   </span>
                   <span className="meta-item">
-                    <FileText size={14} /> {app.resumeName}
+                    <FileText size={14} style={{ color: 'var(--blue-700)' }} />
+                    <span>
+                      {app.resumeName}
+                      {app.resumeSizeLabel ? ` (${app.resumeSizeLabel})` : ''}
+                    </span>
                   </span>
                 </div>
 

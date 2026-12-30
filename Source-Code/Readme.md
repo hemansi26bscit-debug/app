@@ -55,6 +55,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Detailed Job Information Page** (`src/components/JobDetailsPage.tsx`) — full-page job breakdown featuring a sapphire hero banner with prominent **Apply Now** CTA, annual salary card, share/copy summary button, bookmark toggle, structured sections (About This Role, Key Responsibilities, Qualifications & Requirements, Required & Preferred Skills, Benefits & Total Rewards), bottom **Apply Now** prompt, sticky Role Summary & Employer Overview sidebar, and 3 similar job recommendations. Accessible from both the Dashboard **Details** button and the Discover Jobs split-pane **Open Full Job Information Page** button.
 
+## Features (Phase 12)
+
+- **Resume Upload & One-Click Apply** (`src/utils/resume.ts`, `src/components/ApplyModal.tsx`, `src/components/SeekerDashboard.tsx`) — drag-and-drop PDF/DOC/DOCX resume upload with format & 5 MB size validation, persistent default **My Resume** manager on the Job Seeker Dashboard (replace/remove anytime, linked to Profile Readiness), radio selector inside `ApplyModal` to apply with your saved resume or upload a tailored copy per role, automatic profile pre-fill, and resume metadata shown inside the Applications Tracker.
+
 ## Getting Started
 
 ```powershell

@@ -1,23 +1,71 @@
-import { useState, type FormEvent } from 'react';
-import { CheckCircle2, FileUp, Send, X } from 'lucide-react';
-import type { Application, Company, Job } from '../types/job';
+import { useState, type DragEvent, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileText,
+  FileUp,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { Application, Company, Job, StoredResume } from '../types/job';
+import type { AuthUser } from './AuthModal';
+import { createStoredResume, validateResumeFile } from '../utils/resume';
 
 interface ApplyModalProps {
   job: Job;
   company: Company;
+  user: AuthUser | null;
+  savedResume: StoredResume | null;
+  onSaveDefaultResume: (resume: StoredResume) => void;
   onClose: () => void;
   onSubmit: (application: Omit<Application, 'id' | 'appliedAt' | 'status'>) => void;
 }
 
-export function ApplyModal({ job, company, onClose, onSubmit }: ApplyModalProps) {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+export function ApplyModal({
+  job,
+  company,
+  user,
+  savedResume,
+  onSaveDefaultResume,
+  onClose,
+  onSubmit,
+}: ApplyModalProps) {
+  const [fullName, setFullName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
   const [portfolioUrl, setPortfolioUrl] = useState('');
-  const [resumeName, setResumeName] = useState('');
+  const [resumeChoice, setResumeChoice] = useState<'saved' | 'upload'>(
+    savedResume ? 'saved' : 'upload'
+  );
+  const [uploadedResume, setUploadedResume] = useState<StoredResume | null>(null);
+  const [saveAsDefault, setSaveAsDefault] = useState(true);
+  const [isDragging, setIsDragging] = useState(false);
   const [coverNote, setCoverNote] = useState('');
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submittedResumeName, setSubmittedResumeName] = useState('');
+
+  const activeResume = resumeChoice === 'saved' ? savedResume : uploadedResume;
+
+  const processFile = (file: File) => {
+    const validationError = validateResumeFile(file);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    const stored = createStoredResume(file);
+    setUploadedResume(stored);
+    setResumeChoice('upload');
+    setError('');
+  };
+
+  const handleDrop = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processFile(file);
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -29,14 +77,25 @@ export function ApplyModal({ job, company, onClose, onSubmit }: ApplyModalProps)
       setError('Please enter a valid email address.');
       return;
     }
+    if (!activeResume) {
+      setError('Please attach or select a resume (PDF, DOC, or DOCX) to apply.');
+      return;
+    }
+
+    if (resumeChoice === 'upload' && uploadedResume && saveAsDefault) {
+      onSaveDefaultResume(uploadedResume);
+    }
+
     setError('');
+    setSubmittedResumeName(activeResume.name);
     onSubmit({
       jobId: job.id,
       fullName: fullName.trim(),
       email: email.trim(),
       phone: phone.trim(),
       portfolioUrl: portfolioUrl.trim(),
-      resumeName: resumeName || 'No resume attached',
+      resumeName: activeResume.name,
+      resumeSizeLabel: activeResume.sizeLabel,
       coverNote: coverNote.trim(),
     });
     setSubmitted(true);
@@ -61,16 +120,32 @@ export function ApplyModal({ job, company, onClose, onSubmit }: ApplyModalProps)
             <h3 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>
               Application submitted
             </h3>
-            <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', maxWidth: 400, margin: '0 auto 24px' }}>
+            <p
+              style={{
+                fontSize: 14.5,
+                color: 'var(--text-secondary)',
+                maxWidth: 420,
+                margin: '0 auto 16px',
+              }}
+            >
               Your application for <strong>{job.title}</strong> at{' '}
               <strong>{company.name}</strong> has been saved to your Applications tracker.
             </p>
-            <button type="button" className="btn btn-primary btn-lg" onClick={onClose}>
+            <div className="resume-sent-chip">
+              <FileText size={15} />
+              <span>Attached: {submittedResumeName}</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              style={{ marginTop: 22 }}
+              onClick={onClose}
+            >
               Back to Jobs
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <div className="modal-header">
               <div>
                 <h3 id="apply-modal-title">Apply for {job.title}</h3>
@@ -137,32 +212,122 @@ export function ApplyModal({ job, company, onClose, onSubmit }: ApplyModalProps)
                 </div>
               </div>
 
+              {/* Resume Upload & Selection */}
               <div className="form-field">
-                <label htmlFor="apply-resume">Resume / CV (PDF, DOCX)</label>
-                <label htmlFor="apply-resume" className="file-drop">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <FileUp size={18} style={{ color: 'var(--blue-700)' }} />
-                    <div>
-                      <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--navy-900)' }}>
-                        {resumeName || 'Choose a resume file'}
+                <label>Resume / CV *</label>
+
+                {savedResume && (
+                  <div className="resume-choice-group">
+                    <label
+                      className={`resume-choice-card ${resumeChoice === 'saved' ? 'active' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="resume-source"
+                        checked={resumeChoice === 'saved'}
+                        onChange={() => {
+                          setResumeChoice('saved');
+                          setError('');
+                        }}
+                      />
+                      <div className="resume-file-badge">{savedResume.extension}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <strong className="resume-file-name">{savedResume.name}</strong>
+                        <span className="resume-file-meta">
+                          Saved default · {savedResume.sizeLabel} · Uploaded {savedResume.uploadedAt}
+                        </span>
                       </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        Stored locally as a filename preview in this demo
+                    </label>
+
+                    <label
+                      className={`resume-choice-card ${resumeChoice === 'upload' ? 'active' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="resume-source"
+                        checked={resumeChoice === 'upload'}
+                        onChange={() => {
+                          setResumeChoice('upload');
+                          setError('');
+                        }}
+                      />
+                      <FileUp size={18} style={{ color: 'var(--blue-700)', flexShrink: 0 }} />
+                      <div>
+                        <strong className="resume-file-name">Upload a different resume</strong>
+                        <span className="resume-file-meta">Attach a tailored PDF, DOC, or DOCX</span>
                       </div>
-                    </div>
+                    </label>
                   </div>
-                  <span className="btn btn-soft btn-sm">Browse</span>
-                  <input
-                    id="apply-resume"
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) setResumeName(file.name);
-                    }}
-                  />
-                </label>
+                )}
+
+                {(resumeChoice === 'upload' || !savedResume) && (
+                  <>
+                    {uploadedResume ? (
+                      <div className="resume-attached-card">
+                        <div className="resume-file-badge">{uploadedResume.extension}</div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <strong className="resume-file-name">{uploadedResume.name}</strong>
+                          <span className="resume-file-meta">
+                            Ready to attach · {uploadedResume.sizeLabel}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label="Remove uploaded resume"
+                          onClick={() => setUploadedResume(null)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ) : (
+                      <label
+                        htmlFor="apply-resume"
+                        className={`file-drop resume-dropzone ${isDragging ? 'dragging' : ''}`}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragging(true);
+                        }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={handleDrop}
+                      >
+                        <div className="resume-drop-icon">
+                          <FileUp size={22} />
+                        </div>
+                        <div className="resume-drop-text">
+                          <strong>Drag &amp; drop your resume here</strong>
+                          <span>or click to browse · PDF, DOC, DOCX (max 5 MB)</span>
+                        </div>
+                        <span className="btn btn-soft btn-sm">Browse File</span>
+                        <input
+                          id="apply-resume"
+                          type="file"
+                          accept=".pdf,.doc,.docx"
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) processFile(file);
+                          }}
+                        />
+                      </label>
+                    )}
+
+                    {uploadedResume && (
+                      <label className="filter-checkbox" style={{ marginTop: 4 }}>
+                        <input
+                          type="checkbox"
+                          checked={saveAsDefault}
+                          onChange={(e) => setSaveAsDefault(e.target.checked)}
+                        />
+                        <span>Save as my default resume for future quick applications</span>
+                      </label>
+                    )}
+                  </>
+                )}
+
+                <span className="resume-demo-hint">
+                  Local demo: resume metadata is validated and saved in your browser; files are not uploaded to an external server.
+                </span>
               </div>
 
               <div className="form-field">
@@ -175,7 +340,12 @@ export function ApplyModal({ job, company, onClose, onSubmit }: ApplyModalProps)
                 />
               </div>
 
-              {error && <p className="form-error">{error}</p>}
+              {error && (
+                <div className="login-error-box" role="alert">
+                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                  <span>{error}</span>
+                </div>
+              )}
             </div>
 
             <div className="modal-footer">

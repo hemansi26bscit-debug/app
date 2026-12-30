@@ -8,18 +8,21 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  FileUp,
   MapPin,
   Search,
   Send,
   ShieldCheck,
   Sparkles,
+  Trash2,
   TrendingUp,
   X,
 } from 'lucide-react';
 import { formatPostedTime, formatSalaryRange } from '../data/jobs';
-import type { ActiveTab, Application, Company, Job, JobCategory } from '../types/job';
+import type { ActiveTab, Application, Company, Job, JobCategory, StoredResume } from '../types/job';
 import type { AuthUser } from './AuthModal';
 import { CategoryShowcase } from './CategoryShowcase';
+import { createStoredResume, validateResumeFile } from '../utils/resume';
 
 interface SeekerDashboardProps {
   user: AuthUser | null;
@@ -27,6 +30,9 @@ interface SeekerDashboardProps {
   companies: Company[];
   savedIds: string[];
   applications: Application[];
+  savedResume: StoredResume | null;
+  onUploadResume: (resume: StoredResume) => void;
+  onRemoveResume: () => void;
   onToggleSave: (jobId: string) => void;
   onQuickApply: (job: Job) => void;
   onInspectJob: (jobId: string) => void;
@@ -89,6 +95,9 @@ export function SeekerDashboard({
   companies,
   savedIds,
   applications,
+  savedResume,
+  onUploadResume,
+  onRemoveResume,
   onToggleSave,
   onQuickApply,
   onInspectJob,
@@ -100,6 +109,7 @@ export function SeekerDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [recFilter, setRecFilter] = useState<RecFilter>('all');
+  const [resumeError, setResumeError] = useState('');
 
   const getCompany = (companyId: string) =>
     companies.find((c) => c.id === companyId) ?? companies[0];
@@ -149,7 +159,7 @@ export function SeekerDashboard({
   const checklist = [
     { label: 'Account created', done: Boolean(user) },
     { label: 'Professional headline added', done: Boolean(user?.headline) },
-    { label: 'Skills & preferences saved', done: Boolean(user?.skills?.length) },
+    { label: 'Resume uploaded for quick apply', done: Boolean(savedResume) },
     { label: 'Email / mobile OTP verified', done: Boolean(user?.verified) },
     { label: 'First application submitted', done: applications.length > 0 },
   ];
@@ -534,6 +544,64 @@ export function SeekerDashboard({
 
         {/* Right: Career checklist & activity sidebar */}
         <aside className="dash-sidebar" aria-label="Career insights">
+          <div className="dash-side-card">
+            <div className="dash-side-head">
+              <h3>My Resume</h3>
+              {savedResume ? (
+                <span className="badge badge-emerald">Ready</span>
+              ) : (
+                <span className="badge badge-blue">Missing</span>
+              )}
+            </div>
+            <p className="dash-side-sub">
+              Upload once to apply to any JOBORA role in seconds.
+            </p>
+
+            {savedResume ? (
+              <div className="resume-attached-card" style={{ marginBottom: 12 }}>
+                <div className="resume-file-badge">{savedResume.extension}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong className="resume-file-name">{savedResume.name}</strong>
+                  <span className="resume-file-meta">
+                    {savedResume.sizeLabel} · {savedResume.uploadedAt}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Remove saved resume"
+                  onClick={onRemoveResume}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ) : null}
+
+            <label htmlFor="dash-resume-upload" className="btn btn-soft btn-sm" style={{ width: '100%', cursor: 'pointer' }}>
+              <FileUp size={15} />
+              {savedResume ? 'Replace Resume' : 'Upload Resume (PDF/DOCX)'}
+              <input
+                id="dash-resume-upload"
+                type="file"
+                accept=".pdf,.doc,.docx"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const err = validateResumeFile(file);
+                  if (err) {
+                    setResumeError(err);
+                    return;
+                  }
+                  setResumeError('');
+                  onUploadResume(createStoredResume(file));
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {resumeError && <p className="form-error" style={{ marginTop: 8 }}>{resumeError}</p>}
+          </div>
+
           <div className="dash-side-card">
             <div className="dash-side-head">
               <h3>Profile Readiness</h3>

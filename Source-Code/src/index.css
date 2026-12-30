@@ -3147,6 +3147,147 @@ a {
   }
 }
 
+/* ==================== RESUME UPLOAD & MANAGER ==================== */
+.resume-choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.resume-choice-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.resume-choice-card:hover {
+  border-color: var(--blue-400);
+}
+
+.resume-choice-card.active {
+  border-color: var(--blue-700);
+  background: var(--blue-50);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.08);
+}
+
+.resume-choice-card input[type='radio'] {
+  accent-color: var(--blue-700);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.resume-attached-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-200);
+}
+
+.resume-file-badge {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--blue-700), var(--blue-600));
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.resume-file-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resume-file-meta {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.resume-dropzone {
+  flex-direction: column;
+  text-align: center;
+  padding: 22px 16px;
+  gap: 10px;
+  border: 1.5px dashed var(--blue-300, #93c5fd);
+  background: #f8fbff;
+  transition: all 0.16s ease;
+}
+
+.resume-dropzone.dragging {
+  border-color: var(--blue-700);
+  background: var(--blue-100);
+  transform: scale(1.01);
+}
+
+.resume-drop-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--blue-700);
+  border: 1px solid var(--blue-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+}
+
+.resume-drop-text strong {
+  display: block;
+  font-size: 14px;
+  color: var(--navy-900);
+}
+
+.resume-drop-text span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.resume-demo-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.resume-sent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-200);
+  color: var(--blue-800);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;
