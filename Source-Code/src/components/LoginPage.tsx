@@ -20,11 +20,17 @@ interface LoginPageProps {
   onBack: () => void;
   onSuccess: (user: AuthUser) => void;
   onOpenSignup: () => void;
+  onOpenOtpLogin: () => void;
 }
 
 const REMEMBER_EMAIL_KEY = 'jobora_remembered_email_v1';
 
-export function LoginPage({ onBack, onSuccess, onOpenSignup }: LoginPageProps) {
+export function LoginPage({
+  onBack,
+  onSuccess,
+  onOpenSignup,
+  onOpenOtpLogin,
+}: LoginPageProps) {
   const [view, setView] = useState<'login' | 'forgot' | 'reset-sent'>('login');
   const [email, setEmail] = useState(() => {
     try {
@@ -359,6 +365,15 @@ export function LoginPage({ onBack, onSuccess, onOpenSignup }: LoginPageProps) {
                     : submitting
                       ? 'Verifying…'
                       : 'Sign In Securely'}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-soft btn-lg login-submit-btn"
+                  style={{ marginTop: 0 }}
+                  onClick={onOpenOtpLogin}
+                >
+                  <KeyRound size={16} /> Verify with Email / Mobile OTP
                 </button>
               </div>
 

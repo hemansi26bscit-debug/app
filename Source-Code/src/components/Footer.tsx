@@ -8,6 +8,7 @@ interface FooterProps {
   onShowWelcome: () => void;
   onShowLogin: () => void;
   onShowRegister: () => void;
+  onShowOtp: () => void;
 }
 
 export function Footer({
@@ -17,6 +18,7 @@ export function Footer({
   onShowWelcome,
   onShowLogin,
   onShowRegister,
+  onShowOtp,
 }: FooterProps) {
   return (
     <footer className="footer">
@@ -53,6 +55,9 @@ export function Footer({
             </button>
             <button type="button" onClick={onShowRegister}>
               Register
+            </button>
+            <button type="button" onClick={onShowOtp}>
+              OTP Verification
             </button>
             <button type="button" onClick={onShowWelcome}>
               Welcome Screen

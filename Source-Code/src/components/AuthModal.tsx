@@ -20,6 +20,8 @@ export interface AuthUser {
   companySize?: string;
   website?: string;
   jobTitle?: string;
+  verified?: boolean;
+  verifiedVia?: 'email' | 'mobile';
 }
 
 interface AuthModalProps {

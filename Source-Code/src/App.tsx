@@ -19,6 +19,7 @@ import { JobCard } from './components/JobCard';
 import { JobDetailPanel } from './components/JobDetailPanel';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
+import { OtpVerificationPage } from './components/OtpVerificationPage';
 import { PostJobModal } from './components/PostJobModal';
 import { RegisterPage } from './components/RegisterPage';
 import { SplashScreen } from './components/SplashScreen';
@@ -84,8 +85,9 @@ export default function App() {
   const [applyModalJob, setApplyModalJob] = useState<Job | null>(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
-  const [page, setPage] = useState<'welcome' | 'login' | 'register' | 'app'>('welcome');
+  const [page, setPage] = useState<'welcome' | 'login' | 'register' | 'otp' | 'app'>('welcome');
   const [registerInitialType, setRegisterInitialType] = useState<UserMode>('candidate');
+  const [pendingOtpUser, setPendingOtpUser] = useState<AuthUser | null>(null);
   const [authModalMode, setAuthModalMode] = useState<AuthMode | null>(null);
   const [splashKey, setSplashKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -121,6 +123,25 @@ export default function App() {
     setRegisterInitialType(type);
     setPage('register');
     window.scrollTo({ top: 0 });
+  };
+
+  const handleRegistrationComplete = (registeredUser: AuthUser) => {
+    setPendingOtpUser(registeredUser);
+    setPage('otp');
+    window.scrollTo({ top: 0 });
+    showToast('Account created! Please verify your email or mobile with OTP.');
+  };
+
+  const handleOtpVerified = (verifiedUser: AuthUser, channel: 'email' | 'mobile') => {
+    setUser(verifiedUser);
+    setUserMode(verifiedUser.role);
+    setPendingOtpUser(null);
+    setPage('app');
+    window.scrollTo({ top: 0 });
+    const firstName = verifiedUser.name.split(' ')[0];
+    showToast(
+      `Verified via ${channel === 'email' ? 'Email' : 'Mobile'} OTP! Welcome, ${firstName}.`
+    );
   };
 
   const handleSignOut = () => {
@@ -368,6 +389,11 @@ export default function App() {
             handleAuthenticate(authenticatedUser, 'login')
           }
           onOpenSignup={() => openRegisterPage('candidate')}
+          onOpenOtpLogin={() => {
+            setPendingOtpUser(user);
+            setPage('otp');
+            window.scrollTo({ top: 0 });
+          }}
         />
       )}
 
@@ -379,9 +405,15 @@ export default function App() {
             setPage('login');
             window.scrollTo({ top: 0 });
           }}
-          onSuccess={(authenticatedUser) =>
-            handleAuthenticate(authenticatedUser, 'signup')
-          }
+          onSuccess={handleRegistrationComplete}
+        />
+      )}
+
+      {page === 'otp' && (
+        <OtpVerificationPage
+          pendingUser={pendingOtpUser}
+          onBack={() => setPage(pendingOtpUser ? 'register' : 'login')}
+          onVerified={handleOtpVerified}
         />
       )}
 
@@ -635,6 +667,11 @@ export default function App() {
           window.scrollTo({ top: 0 });
         }}
         onShowRegister={() => openRegisterPage(userMode)}
+        onShowOtp={() => {
+          setPendingOtpUser(user);
+          setPage('otp');
+          window.scrollTo({ top: 0 });
+        }}
       />
 
       {applyModalJob && (

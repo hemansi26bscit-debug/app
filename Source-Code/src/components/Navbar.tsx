@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BadgeCheck,
   Bookmark,
   Briefcase,
   Building2,
@@ -164,6 +165,13 @@ export function Navbar({
               <span className="user-chip" title={user.email}>
                 <span className="user-avatar-sm">{initials || 'U'}</span>
                 <span>{user.name.split(' ')[0]}</span>
+                {user.verified && (
+                  <BadgeCheck
+                    size={14}
+                    style={{ color: 'var(--blue-700)' }}
+                    aria-label="Verified account"
+                  />
+                )}
               </span>
               <button
                 type="button"

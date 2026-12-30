@@ -31,6 +31,10 @@ Professional job recruitment web application with a refined blue-and-white theme
   - **Job Seeker:** personal details, professional headline, experience level, preferred work mode, live skill tag preview, optional resume filename picker, password confirmation, and terms check.
   - **Job Employer:** company details (name, industry, size, HQ, website), primary recruiter contact (name, role, work email, phone), password confirmation, hiring-authorization attestation, and terms check.
 
+## Features (Phase 6)
+
+- **OTP Verification** (`src/components/OtpVerificationPage.tsx`) — email and mobile SMS verification flow integrated after registration and accessible from the Login Page and Footer. Includes masked destination display, 6-digit auto-advancing inputs with full paste/arrow-key support, expiry timer (`03:00`), 30-second resend cooldown, shake animation on wrong entry, retry limit protection, clearly labeled local demo OTP preview + Auto-fill helper, and verified badge on the Navbar user chip.
+
 ## Getting Started
 
 ```powershell
