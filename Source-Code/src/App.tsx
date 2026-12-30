@@ -36,6 +36,7 @@ import { stripDataUrlForStorage } from './utils/resume';
 import { normalizeApplicationStatus } from './utils/applicationStatus';
 import type {
   ActiveTab,
+  AppNotification,
   Application,
   ApplicationStatus,
   ChatMessage,
@@ -45,6 +46,7 @@ import type {
   InterviewStatus,
   Job,
   JobCategory,
+  NotificationType,
   SeekerProfile,
   StoredResume,
   UserMode,
@@ -58,10 +60,34 @@ const STORAGE_KEYS = {
   applications: 'jobora_applications_v1',
   interviews: 'jobora_interviews_v1',
   conversations: 'jobora_conversations_v1',
+  notifications: 'jobora_notifications_v1',
   user: 'jobora_user_v1',
   resume: 'jobora_default_resume_v1',
   profile: 'jobora_seeker_profile_v1',
 };
+
+const INITIAL_NOTIFICATIONS: AppNotification[] = [
+  {
+    id: 'notif-init-job',
+    type: 'new_job',
+    title: 'New IT role matches your profile',
+    message: 'Senior Frontend Engineer at Meridian Cloud ($155k – $195k) was just posted.',
+    timestamp: 'Just now',
+    read: false,
+    targetTab: 'jobs',
+    targetJobId: 'job-01',
+  },
+  {
+    id: 'notif-init-job-2',
+    type: 'new_job',
+    title: 'Featured Healthcare opening',
+    message: 'Clinical Operations Specialist at Cobalt Health AI is now accepting resumes.',
+    timestamp: '2h ago',
+    read: false,
+    targetTab: 'jobs',
+    targetJobId: 'job-12',
+  },
+];
 
 const REALTIME_CHANNEL_NAME = 'jobora_messages_channel_v1';
 
@@ -149,6 +175,9 @@ export default function App() {
   );
   const [conversations, setConversations] = useState<Conversation[]>(() =>
     readStorage<Conversation[]>(STORAGE_KEYS.conversations, [])
+  );
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    readStorage<AppNotification[]>(STORAGE_KEYS.notifications, INITIAL_NOTIFICATIONS)
   );
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [typingInfo, setTypingInfo] = useState<{
@@ -336,6 +365,14 @@ export default function App() {
       // ignore storage errors
     }
   }, [conversations]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(notifications));
+    } catch {
+      // ignore storage errors
+    }
+  }, [notifications]);
 
   // Real-time cross-tab sync via BroadcastChannel + storage fallback
   useEffect(() => {
@@ -586,6 +623,56 @@ export default function App() {
     [allJobs, savedIds]
   );
 
+  const pushNotification = (
+    type: NotificationType,
+    title: string,
+    message: string,
+    options?: { targetTab?: ActiveTab; targetJobId?: string }
+  ) => {
+    const item: AppNotification = {
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type,
+      title,
+      message,
+      timestamp: new Date().toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
+      read: false,
+      targetTab: options?.targetTab,
+      targetJobId: options?.targetJobId,
+    };
+    setNotifications((prev) => [item, ...prev].slice(0, 40));
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    showToast('All notifications marked as read');
+  };
+
+  const handleClearNotifications = () => {
+    setNotifications([]);
+    showToast('Cleared all notifications');
+  };
+
+  const handleOpenNotification = (notif: AppNotification) => {
+    if (notif.targetJobId) {
+      openFullJobPage(notif.targetJobId);
+      return;
+    }
+    if (notif.targetTab) {
+      setFullDetailJobId(null);
+      setActiveTab(notif.targetTab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleSubmitApplication = (
     payload: Omit<Application, 'id' | 'appliedAt' | 'status'>
   ) => {
@@ -600,6 +687,13 @@ export default function App() {
       status: 'Applied',
     };
     setApplications((prev) => [newApp, ...prev]);
+    const targetJob = allJobs.find((j) => j.id === payload.jobId);
+    pushNotification(
+      'application',
+      'New application submitted',
+      `${payload.fullName} applied for ${targetJob?.title ?? 'an open role'}.`,
+      { targetTab: 'applications' }
+    );
     showToast('Application submitted — status set to Applied');
   };
 
@@ -607,8 +701,16 @@ export default function App() {
     applicationId: string,
     status: ApplicationStatus
   ) => {
+    const existing = applications.find((a) => a.id === applicationId);
+    const targetJob = existing ? allJobs.find((j) => j.id === existing.jobId) : undefined;
     setApplications((prev) =>
       prev.map((app) => (app.id === applicationId ? { ...app, status } : app))
+    );
+    pushNotification(
+      'status',
+      `Status updated: ${status}`,
+      `${existing?.fullName ?? 'Candidate'}’s application for ${targetJob?.title ?? 'the role'} is now ${status}.`,
+      { targetTab: 'applications' }
     );
     showToast(`Application status updated to ${status}`);
   };
@@ -643,6 +745,13 @@ export default function App() {
         )
       );
     }
+    const targetJob = allJobs.find((j) => j.id === schedule.jobId);
+    pushNotification(
+      'interview',
+      `Interview scheduled (${schedule.format})`,
+      `${schedule.candidateName} · ${targetJob?.title ?? 'Open Role'} on ${schedule.date} at ${schedule.time}.`,
+      { targetTab: 'applications' }
+    );
     showToast(`Interview scheduled with ${schedule.candidateName}`);
   };
 
@@ -650,8 +759,15 @@ export default function App() {
     interviewId: string,
     status: InterviewStatus
   ) => {
+    const existing = interviews.find((i) => i.id === interviewId);
     setInterviews((prev) =>
       prev.map((item) => (item.id === interviewId ? { ...item, status } : item))
+    );
+    pushNotification(
+      'interview',
+      `Interview ${status.toLowerCase()}`,
+      `Interview with ${existing?.candidateName ?? 'candidate'} was marked as ${status}.`,
+      { targetTab: 'applications' }
     );
     showToast(`Interview marked as ${status}`);
   };
@@ -940,6 +1056,13 @@ export default function App() {
       setActiveTab('jobs');
       setFilters(DEFAULT_FILTERS);
     }
+    const company = getCompany(job.companyId);
+    pushNotification(
+      'new_job',
+      `New ${job.category} job posted`,
+      `${job.title} at ${company.name} ($${job.salaryMin}k – $${job.salaryMax}k · ${job.workMode}).`,
+      { targetTab: 'jobs', targetJobId: job.id }
+    );
     showToast(`Published "${job.title}" to JOBORA`);
   };
 
@@ -1100,6 +1223,11 @@ export default function App() {
         savedCount={savedIds.length}
         applicationsCount={applications.length}
         unreadMessagesCount={unreadMessagesCount}
+        notifications={notifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+        onClearNotifications={handleClearNotifications}
+        onOpenNotification={handleOpenNotification}
         user={user}
         onOpenPostJob={() => setPostJobOpen(true)}
         onOpenAuth={() => {

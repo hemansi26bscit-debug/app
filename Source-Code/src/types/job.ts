@@ -182,3 +182,16 @@ export interface Conversation {
   messages: ChatMessage[];
   updatedAt: number;
 }
+
+export type NotificationType = 'new_job' | 'application' | 'interview' | 'status';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+  targetTab?: ActiveTab;
+  targetJobId?: string;
+}

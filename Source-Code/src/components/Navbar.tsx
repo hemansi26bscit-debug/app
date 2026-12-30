@@ -13,8 +13,9 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { ActiveTab, UserMode } from '../types/job';
+import type { ActiveTab, AppNotification, UserMode } from '../types/job';
 import type { AuthUser } from './AuthModal';
+import { NotificationCenter } from './NotificationCenter';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -24,6 +25,11 @@ interface NavbarProps {
   savedCount: number;
   applicationsCount: number;
   unreadMessagesCount: number;
+  notifications: AppNotification[];
+  onMarkNotificationRead: (id: string) => void;
+  onMarkAllNotificationsRead: () => void;
+  onClearNotifications: () => void;
+  onOpenNotification: (notification: AppNotification) => void;
   user: AuthUser | null;
   onOpenPostJob: () => void;
   onOpenAuth: () => void;
@@ -64,6 +70,11 @@ export function Navbar({
   savedCount,
   applicationsCount,
   unreadMessagesCount,
+  notifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onClearNotifications,
+  onOpenNotification,
   user,
   onOpenPostJob,
   onOpenAuth,
@@ -191,6 +202,14 @@ export function Navbar({
             <Plus size={15} />
             Post a Job
           </button>
+
+          <NotificationCenter
+            notifications={notifications}
+            onMarkRead={onMarkNotificationRead}
+            onMarkAllRead={onMarkAllNotificationsRead}
+            onClearAll={onClearNotifications}
+            onOpenNotification={onOpenNotification}
+          />
 
           {user ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

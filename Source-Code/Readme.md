@@ -98,6 +98,10 @@ Professional job recruitment web application with a refined blue-and-white theme
 
 - **Real-Time Messaging System** (`src/components/MessagingView.tsx`) — split-pane chat connecting Employers and Job Seekers with live **cross-tab synchronization** via `BroadcastChannel` + `localStorage` fallback, typing indicator animations, read receipts (`CheckCheck`), live unread count badges in the Navbar, role-tailored quick reply chips, conversation search, mobile thread navigation, and one-click **Message** buttons from `EmployerDashboard`, `CandidateDetailModal`, and `ApplicationsView`.
 
+## Features (Phase 22)
+
+- **Smart Notification Center** (`src/components/NotificationCenter.tsx`) — bell dropdown inside the Navbar with live unread badge, category filter pills (`All`, `New Jobs`, `Applications`, `Interviews`, `Status`), automatic real-time alerts whenever new jobs are published, candidates apply, interviews are scheduled/updated, or application statuses change, click-to-navigate deep links, **Mark all read**, and **Clear all** — persisted in `localStorage`.
+
 ## Getting Started
 
 ```powershell
